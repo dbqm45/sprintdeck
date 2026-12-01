@@ -49,10 +49,10 @@ describe("suite sign-in (dbqm45/pdi docs/plan-pokoj-sprintdeck.md)", () => {
   });
 
   it("lets in a member of the organization with the role member, and says why not otherwise", () => {
-    const ok = { organization: ["acme"], resource_access: { sprintdeck: { roles: ["member"] } }, name: "Ola Test" };
+    const ok = { organization: { acme: { resource_access: { sprintdeck: { roles: ["member"] } } } }, name: "Ola Test" };
     expect(checkClaims(decodeClaims(jwt(ok)), CFG)).toEqual({ ok: true, name: "Ola Test" });
     expect(checkClaims({ ...ok, organization: ["other"] }, CFG)).toEqual({ ok: false, reason: "not-member" });
-    expect(checkClaims({ ...ok, resource_access: {} }, CFG)).toEqual({ ok: false, reason: "no-role" });
+    expect(checkClaims({ ...ok, organization: { acme: { resource_access: {} } } }, CFG)).toEqual({ ok: false, reason: "no-role" });
     expect(checkClaims({ ...ok, name: undefined, preferred_username: "ola" }, CFG)).toEqual({ ok: true, name: "ola" });
   });
 
@@ -71,16 +71,22 @@ describe("suite sign-in (dbqm45/pdi docs/plan-pokoj-sprintdeck.md)", () => {
       expect(checkClaims({ ...claims, organization: { acme: nested(["viewer"]), globex: nested(["member"]) } }, CFG)).toEqual({ ok: false, reason: "no-role" });
     });
 
-    it("lets in a person in two organizations, in either shape", () => {
-      const top = { resource_access: { sprintdeck: { roles: ["member"] } }, name: "Ola Test" };
-      expect(checkClaims({ ...top, organization: ["globex", "acme"] }, CFG)).toEqual({ ok: true, name: "Ola Test" });
+    it("refuses a member role in acme only when globex is configured", () => {
+      const claims = { organization: { acme: nested(["member"]), globex: { groups: [] } }, name: "Ola Test" };
+      expect(checkClaims(claims, { ...CFG, organization: "globex" })).toEqual({ ok: false, reason: "no-role" });
+      expect(checkClaims({ ...claims, organization: { acme: nested(["member"]) } }, { ...CFG, organization: "globex" })).toEqual({ ok: false, reason: "not-member" });
+    });
+
+    it("lets in a person in two organizations with the role in the configured one", () => {
       expect(checkClaims({ organization: { globex: { groups: [] }, acme: nested(["member"]) }, name: "Ola Test" }, CFG)).toEqual({ ok: true, name: "Ola Test" });
     });
 
-    it("falls back to the top-level roles while the nested ones are not there yet", () => {
-      const claims = { organization: { acme: { groups: [] } }, resource_access: { sprintdeck: { roles: ["member"] } }, name: "Ola Test" };
-      expect(checkClaims(claims, CFG)).toEqual({ ok: true, name: "Ola Test" });
-      expect(checkClaims({ ...claims, organization: { acme: nested([]) } }, CFG)).toEqual({ ok: true, name: "Ola Test" });
+    it("never reads the top-level roles (the transition is over)", () => {
+      const top = { resource_access: { sprintdeck: { roles: ["member"] } }, name: "Ola Test" };
+      expect(checkClaims({ ...top, organization: ["acme"] }, CFG)).toEqual({ ok: false, reason: "no-role" });
+      expect(checkClaims({ ...top, organization: ["globex", "acme"] }, CFG)).toEqual({ ok: false, reason: "no-role" });
+      expect(checkClaims({ ...top, organization: { acme: { groups: [] } } }, CFG)).toEqual({ ok: false, reason: "no-role" });
+      expect(checkClaims({ ...top, organization: { acme: nested([]) } }, CFG)).toEqual({ ok: false, reason: "no-role" });
     });
 
     it("refuses unexpected shapes instead of trusting them", () => {
@@ -89,6 +95,7 @@ describe("suite sign-in (dbqm45/pdi docs/plan-pokoj-sprintdeck.md)", () => {
       expect(checkClaims({ organization: { acme: "member" } }, CFG)).toEqual({ ok: false, reason: "no-role" });
       expect(checkClaims({ organization: { acme: { resource_access: { sprintdeck: { roles: "member" } } } } }, CFG)).toEqual({ ok: false, reason: "no-role" });
       expect(checkClaims({ organization: { acme: { resource_access: [] } }, resource_access: { sprintdeck: { roles: [1] } } }, CFG)).toEqual({ ok: false, reason: "no-role" });
+      expect(checkClaims({ organization: { acme: { resource_access: { sprintdeck: { roles: [1] } } } } }, CFG)).toEqual({ ok: false, reason: "no-role" });
     });
   });
 });

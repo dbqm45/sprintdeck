@@ -42,10 +42,10 @@ anonimowym.
   realm `suite`, klient `sprintdeck`). Serwer sprintdecka prowadzi kod z PKCE, z zakresem `openid organization:*`, i przekazuje
   ID token do Supabase Auth (`grant_type=id_token`, dostawca `keycloak`, `email_optional`). Powstaje nieanonimowy
   użytkownik z nazwą z suity, bez e-maila. Wchodzi tylko członek organizacji `SUITE_ORGANIZATION` z rolą
-  `sprintdeck:member`; inni widzą powód. Claim `organization` może być listą aliasów (dziś) albo obiektem po aliasie
-  (role per organizacja, dbqm45/di-identity `docs/plan-role-per-organizacja.md`); rolę bierze się wtedy z
-  `organization.<SUITE_ORGANIZATION>.resource_access.sprintdeck.roles`, a gdy jej tam nie ma (okres przejściowy) ze
-  zwykłego `resource_access`. Rola innej organizacji nie wpuszcza. Dlaczego nie zwykłe przekierowanie Supabase: prosi zawsze o zakres `email`,
+  `sprintdeck:member` w tej organizacji; inni widzą powód. Rolę bierze się tylko z
+  `organization.<SUITE_ORGANIZATION>.resource_access.sprintdeck.roles` (role per organizacja, dbqm45/di-identity
+  `docs/plan-role-per-organizacja.md`, krok 6); zwykłego `resource_access` sprintdeck już nie czyta. Claim w postaci
+  listy aliasów potwierdza członkostwo, ale nie daje roli. Rola innej organizacji nie wpuszcza. Dlaczego nie zwykłe przekierowanie Supabase: prosi zawsze o zakres `email`,
   którego realm tej aplikacji nie daje (DI3).
 - **Pokój z agendy „Discuss with team”** (`/from-pdi`): link z DI Decision niesie sprawy w części `#` adresu, podpisane
   HMAC-SHA256 wspólnym sekretem (`PDI_SPRINTDECK_SECRET`) i ważne do godziny. Serwer sprawdza podpis
