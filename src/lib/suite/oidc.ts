@@ -9,10 +9,10 @@
  * Only a member of the organization with the role `member` of the `sprintdeck` client gets that session; the check runs
  * before Supabase sees the token, so nobody else gets an account there.
  *
- * The realm is moving to roles per organization (dbqm45/di-identity docs/plan-role-per-organizacja.md): today the
- * `organization` claim is a list of aliases and the role sits in the top-level `resource_access`; afterwards the claim
- * is an object keyed by alias, each with its own `resource_access`. `organization:*` gives the claim in both shapes, also
- * for a person in two organizations, and both are read here.
+ * The realm gives roles per organization (dbqm45/di-identity docs/plan-role-per-organizacja.md, step 6): the
+ * `organization` claim is an object keyed by alias, each with its own `resource_access`, and only the configured
+ * organization's roles count. The top-level `resource_access` is never read. A list of aliases still proves membership
+ * but carries no roles.
  */
 
 import { createHash, randomBytes } from "node:crypto";
@@ -96,7 +96,7 @@ export type ClaimsCheck = { ok: true; name: string } | { ok: false; reason: "not
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
-/** The organization aliases in the claim: a list of aliases (today) or an object keyed by alias (roles per organization). */
+/** The organization aliases in the claim: an object keyed by alias (roles per organization) or a list of aliases (membership only). */
 export function organizationAliases(claim: unknown): string[] {
   if (Array.isArray(claim)) return claim.filter((v): v is string => typeof v === "string");
   if (isObject(claim)) return Object.keys(claim);
@@ -112,18 +112,14 @@ function clientRoles(access: unknown, clientId: string): string[] {
 }
 
 /**
- * The person's roles of this client in the configured organization: `organization[<org>].resource_access` when the claim
- * is an object and has them there; otherwise (until the realm switches) the top-level `resource_access`. Never a role
- * of another organization.
+ * The person's roles of this client in the configured organization: only `organization[<org>].resource_access`. Never
+ * the top-level `resource_access` and never a role of another organization; a list-shaped claim gives no roles.
  */
 export function suiteRoles(claims: Record<string, unknown>, cfg: Pick<SuiteConfig, "clientId" | "organization">): string[] {
   const org = claims.organization;
-  if (isObject(org) && Object.hasOwn(org, cfg.organization)) {
-    const own = org[cfg.organization];
-    const nested = isObject(own) ? clientRoles(own.resource_access, cfg.clientId) : [];
-    if (nested.length > 0) return nested;
-  }
-  return clientRoles(claims.resource_access, cfg.clientId);
+  if (!isObject(org) || !Object.hasOwn(org, cfg.organization)) return [];
+  const own = org[cfg.organization];
+  return isObject(own) ? clientRoles(own.resource_access, cfg.clientId) : [];
 }
 
 export function checkClaims(claims: Record<string, unknown>, cfg: SuiteConfig): ClaimsCheck {
