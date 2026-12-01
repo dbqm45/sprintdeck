@@ -4,10 +4,15 @@
  *
  * Supabase Auth's own Keycloak redirect always asks for `profile email openid`, and the realm gives `email` only to
  * applications that need it (DI3), so that flow fails with `invalid_scope`. Instead this app runs the code flow itself
- * (PKCE, scope `openid`), then hands the ID token to Supabase Auth (`grant_type=id_token`, provider `keycloak`,
+ * (PKCE, scope `openid organization:*`), then hands the ID token to Supabase Auth (`grant_type=id_token`, provider `keycloak`,
  * `email_optional`), which checks the signature, issuer, audience and nonce and opens a non-anonymous session.
  * Only a member of the organization with the role `member` of the `sprintdeck` client gets that session; the check runs
  * before Supabase sees the token, so nobody else gets an account there.
+ *
+ * The realm is moving to roles per organization (dbqm45/di-identity docs/plan-role-per-organizacja.md): today the
+ * `organization` claim is a list of aliases and the role sits in the top-level `resource_access`; afterwards the claim
+ * is an object keyed by alias, each with its own `resource_access`. `organization:*` gives the claim in both shapes, also
+ * for a person in two organizations, and both are read here.
  */
 
 import { createHash, randomBytes } from "node:crypto";
@@ -69,7 +74,8 @@ export function loginUrl(cfg: SuiteConfig, login: Login, redirectUri: string): s
   const q = new URLSearchParams({
     client_id: cfg.clientId,
     response_type: "code",
-    scope: "openid",
+    // Never together with `organization:<alias>` (Keycloak answers invalid_scope).
+    scope: "openid organization:*",
     redirect_uri: redirectUri,
     state: login.state,
     code_challenge: createHash("sha256").update(login.verifier).digest("base64url"),
@@ -88,12 +94,41 @@ export function decodeClaims(idToken: string): Record<string, unknown> {
 
 export type ClaimsCheck = { ok: true; name: string } | { ok: false; reason: "not-member" | "no-role" };
 
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** The organization aliases in the claim: a list of aliases (today) or an object keyed by alias (roles per organization). */
+export function organizationAliases(claim: unknown): string[] {
+  if (Array.isArray(claim)) return claim.filter((v): v is string => typeof v === "string");
+  if (isObject(claim)) return Object.keys(claim);
+  return [];
+}
+
+/** The client's roles in `resource_access`, or [] when the shape is not the expected one. */
+function clientRoles(access: unknown, clientId: string): string[] {
+  if (!isObject(access)) return [];
+  const client = access[clientId];
+  if (!isObject(client) || !Array.isArray(client.roles)) return [];
+  return client.roles.filter((v): v is string => typeof v === "string");
+}
+
+/**
+ * The person's roles of this client in the configured organization: `organization[<org>].resource_access` when the claim
+ * is an object and has them there; otherwise (until the realm switches) the top-level `resource_access`. Never a role
+ * of another organization.
+ */
+export function suiteRoles(claims: Record<string, unknown>, cfg: Pick<SuiteConfig, "clientId" | "organization">): string[] {
+  const org = claims.organization;
+  if (isObject(org) && Object.hasOwn(org, cfg.organization)) {
+    const own = org[cfg.organization];
+    const nested = isObject(own) ? clientRoles(own.resource_access, cfg.clientId) : [];
+    if (nested.length > 0) return nested;
+  }
+  return clientRoles(claims.resource_access, cfg.clientId);
+}
+
 export function checkClaims(claims: Record<string, unknown>, cfg: SuiteConfig): ClaimsCheck {
-  const orgs = Array.isArray(claims.organization) ? claims.organization : [];
-  if (!orgs.includes(cfg.organization)) return { ok: false, reason: "not-member" };
-  const access = claims.resource_access as Record<string, { roles?: unknown }> | undefined;
-  const roles = access?.[cfg.clientId]?.roles;
-  if (!Array.isArray(roles) || !roles.includes("member")) return { ok: false, reason: "no-role" };
+  if (!organizationAliases(claims.organization).includes(cfg.organization)) return { ok: false, reason: "not-member" };
+  if (!suiteRoles(claims, cfg).includes("member")) return { ok: false, reason: "no-role" };
   const name = [claims.name, claims.preferred_username].find((v): v is string => typeof v === "string" && v.trim() !== "");
   return { ok: true, name: (name ?? "Suite user").trim().slice(0, 32) };
 }
