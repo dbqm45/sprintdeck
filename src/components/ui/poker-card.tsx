@@ -5,9 +5,9 @@ import { cx } from "@/lib/cx";
 type Size = "sm" | "md" | "lg";
 
 const SIZES: Record<Size, string> = {
-  sm: "h-16 w-11 text-[20px] leading-6",
+  sm: "h-16 w-11 text-card-title",
   md: "h-20 w-14 text-section-title",
-  lg: "h-[104px] w-[72px] text-[28px] leading-8",
+  lg: "h-[104px] w-[72px] text-page-title",
 };
 
 // Word labels ("Very high") get a wider card with a smaller font.
@@ -50,7 +50,8 @@ export function PokerCard({
   );
 }
 
-/** A seat's card on the table: face down once voted, a dashed outline while thinking. */
+/** A seat's card on the table: face down once voted (the back in violet, as on the suite's canvas: a choice made but
+ * hidden), a dashed outline while thinking. */
 export function HiddenCard({ voted, size = "lg", label }: { voted: boolean; size?: Size; label: string }) {
   return (
     <span
@@ -59,9 +60,7 @@ export function HiddenCard({ voted, size = "lg", label }: { voted: boolean; size
       className={cx(
         base,
         SIZES[size],
-        voted
-          ? "bg-frame bg-[radial-gradient(var(--line)_1.5px,transparent_1.6px)] bg-size-[10px_10px]"
-          : "border-[1.5px] border-dashed border-line",
+        voted ? "border-[3px] border-card bg-violet shadow-panel" : "border-[1.5px] border-dashed border-line",
       )}
     />
   );

@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 import { Button, Chevron } from "@/components/ui/button";
-import { Eyebrow, Panel, PanelSection } from "@/components/ui/panel";
+import { Frame, FrameCard } from "@/components/ui/frame";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { cx } from "@/lib/cx";
 import type { RoomState } from "@/lib/supabase/rooms";
 import { cardLabel } from "@/features/consensus/format";
 import { en } from "@/messages/en";
 import { Avatar } from "./avatar";
-import { analyzeRevealed, currentItem, deckOf, isHost, latestRound, type Participant } from "./derive";
+import { analyzeRevealed, avatarTone, currentItem, deckOf, isHost, latestRound, type Participant } from "./derive";
 import type { RoomActions } from "./use-room";
 
 const t = en.room.team;
@@ -45,12 +45,9 @@ export function TeamPanel({
   };
 
   return (
-    <Panel>
-      <PanelSection className="pb-3">
-        <Eyebrow className="text-label font-normal">
-          {t.title(state.participants.filter((p) => online.has(p.id)).length, state.participants.length)}
-        </Eyebrow>
-        <ul className="m-0 mt-2 list-none p-0">
+    <Frame title={t.title(state.participants.filter((p) => online.has(p.id)).length, state.participants.length)}>
+      <FrameCard className="py-2">
+        <ul className="m-0 list-none p-0">
           {state.participants.map((participant) => {
             const vote = round?.votes.find((v) => v.participant_id === participant.id);
             const isMe = participant.id === state.me.participant_id;
@@ -70,11 +67,11 @@ export function TeamPanel({
               <li key={participant.id} className="py-2.5 [&+&]:border-t [&+&]:border-line-soft">
                 <div className="flex items-center gap-3">
                   <span className="relative">
-                    <Avatar name={participant.display_name} />
+                    <Avatar name={participant.display_name} tone={avatarTone(state, participant.id)} />
                     <span
                       className={cx(
                         "absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-card",
-                        isOnline ? "bg-ok" : "bg-muted",
+                        isOnline ? "bg-ok" : "bg-neutral",
                       )}
                     />
                     <span className="sr-only">{isOnline ? t.online : t.offline}</span>
@@ -85,14 +82,14 @@ export function TeamPanel({
                       aria-expanded={open}
                       aria-controls={`manage-${participant.id}`}
                       onClick={() => toggle(participant.id)}
-                      className="min-w-0 flex-1 truncate rounded-sm text-left text-[15px] leading-5 font-medium hover:text-violet-ink"
+                      className="min-w-0 flex-1 truncate rounded-sm text-left text-body font-medium hover:text-violet-ink"
                     >
                       {name}
                       <Chevron className={cx("ml-1.5 inline text-muted transition-transform", open && "rotate-180")} />
                       <span className="sr-only"> — {t.manage}</span>
                     </button>
                   ) : (
-                    <span className="min-w-0 flex-1 truncate text-[15px] leading-5 font-medium">
+                    <span className="min-w-0 flex-1 truncate text-body font-medium">
                       {name}
                     </span>
                   )}
@@ -147,9 +144,9 @@ export function TeamPanel({
             );
           })}
         </ul>
-      </PanelSection>
+      </FrameCard>
       {me && me.role !== "host" && state.room.status === "open" && (
-        <PanelSection className="py-4">
+        <FrameCard>
           <SegmentedControl
             label={t.modeLabel}
             value={me.role === "observer" ? "observer" : "voter"}
@@ -159,8 +156,8 @@ export function TeamPanel({
               { value: "observer", label: t.watchMode },
             ]}
           />
-        </PanelSection>
+        </FrameCard>
       )}
-    </Panel>
+    </Frame>
   );
 }

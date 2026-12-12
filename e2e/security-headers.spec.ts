@@ -1,19 +1,4 @@
-import type { Page } from "@playwright/test";
-import { addItem, card, createRoom, expect, joinRoom, person, test, view } from "./helpers";
-
-/** Records every Content Security Policy violation the page reports. */
-async function watchViolations(page: Page) {
-  await page.addInitScript(() => {
-    const violations: string[] = [];
-    (window as unknown as { cspViolations: string[] }).cspViolations = violations;
-    document.addEventListener("securitypolicyviolation", (event) =>
-      violations.push(`${event.violatedDirective} ${event.blockedURI}`),
-    );
-  });
-}
-
-const violationsOf = (page: Page) =>
-  page.evaluate(() => (window as unknown as { cspViolations: string[] }).cspViolations);
+import { addItem, card, createRoom, expect, joinRoom, person, test, view, violationsOf, watchViolations } from "./helpers";
 
 test("every page sends the security headers", async ({ request }) => {
   for (const path of ["/", "/simulator", "/r/AbCdEf123456"]) {

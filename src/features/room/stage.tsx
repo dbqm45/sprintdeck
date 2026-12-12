@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Tag } from "@/components/ui/chip";
-import { Eyebrow, Panel, PanelSection } from "@/components/ui/panel";
+import { Frame, FrameCard } from "@/components/ui/frame";
+import { StatusPill } from "@/components/ui/status-pill";
 import { HiddenCard, PokerCard } from "@/components/ui/poker-card";
 import { Tabs } from "@/components/ui/tabs";
 import { TextArea } from "@/components/ui/text-field";
@@ -16,8 +17,10 @@ import { StatList } from "@/features/consensus/stat-list";
 import { statRows } from "@/features/consensus/stat-rows";
 import { VoteDistribution } from "@/features/consensus/vote-distribution";
 import { en } from "@/messages/en";
+import { Avatar } from "./avatar";
 import {
   analyzeRevealed,
+  avatarTone,
   currentItem,
   deckOf,
   isHost,
@@ -38,58 +41,69 @@ interface StageProps {
   pending: boolean;
 }
 
-/** The current item: waiting, voting with hidden cards, the revealed result, or done. */
+/** The current item (per the suite's canvas "SprintDeck: pokój estymacji"): the item, then the votes, the result, or done. */
 export function Stage({ state, actions, pending }: StageProps) {
   const item = currentItem(state);
   const host = isHost(state);
 
   if (!item) {
     return (
-      <Panel>
-        <PanelSection className="py-10 text-center text-body text-muted">
-          {host ? t.empty.host : t.empty.guest}
-        </PanelSection>
-      </Panel>
+      <Frame>
+        <FrameCard className="py-10 text-center text-body text-muted">{host ? t.empty.host : t.empty.guest}</FrameCard>
+      </Frame>
     );
   }
 
   const round = latestRound(state, item.id);
+  const finished = item.status === "estimated" || item.status === "skipped";
   return (
-    <Panel>
-      <ItemHeader state={state} item={item} round={round} />
-      {item.status === "estimated" || item.status === "skipped" ? (
-        <Done state={state} item={item} actions={actions} pending={pending} />
-      ) : !round ? (
-        <PanelSection className="flex flex-col items-start gap-3">
-          <p className="m-0 text-body text-muted">{host ? t.notStarted.host : t.notStarted.guest}</p>
-          {host && (
-            <Button variant="primary" disabled={pending} onClick={() => void actions.startRound(item.id)}>
-              {t.notStarted.start}
-            </Button>
-          )}
-        </PanelSection>
-      ) : round.status === "voting" ? (
+    <>
+      <ItemFrame state={state} item={item} round={round}>
+        {finished ? (
+          <Done state={state} item={item} actions={actions} pending={pending} />
+        ) : !round ? (
+          <div className="flex flex-col items-start gap-3">
+            <p className="m-0 text-body text-muted">{host ? t.notStarted.host : t.notStarted.guest}</p>
+            {host && (
+              <Button variant="primary" disabled={pending} onClick={() => void actions.startRound(item.id)}>
+                {t.notStarted.start}
+              </Button>
+            )}
+          </div>
+        ) : null}
+      </ItemFrame>
+      {finished || !round ? null : round.status === "voting" ? (
         <Voting key={round.id} state={state} round={round} actions={actions} pending={pending} />
       ) : (
         <Revealed key={round.id} state={state} item={item} round={round} actions={actions} pending={pending} />
       )}
-    </Panel>
+    </>
   );
 }
 
-function ItemHeader({ state, item, round }: { state: RoomState; item: Item; round: Round | undefined }) {
+function ItemFrame({
+  state,
+  item,
+  round,
+  children,
+}: {
+  state: RoomState;
+  item: Item;
+  round: Round | undefined;
+  children?: ReactNode;
+}) {
   return (
-    <PanelSection>
-      <Eyebrow className="text-label font-normal">
-        {t.itemOf(item.position, state.items.length, round?.number ?? null)}
-      </Eyebrow>
-      <h1 className="m-0 mt-1 text-page-title">{item.title}</h1>
-      {item.description && (
-        <p className="m-0 mt-2 max-w-[560px] text-label font-normal whitespace-pre-line text-muted">
-          {item.description}
-        </p>
-      )}
-    </PanelSection>
+    <Frame note={t.itemOf(item.position, state.items.length, round?.number ?? null)}>
+      <FrameCard className="dis-card--pad-lg flex flex-col gap-4">
+        <div className="flex flex-col gap-2">
+          <h2 className="m-0 text-section-title [overflow-wrap:anywhere]">{item.title}</h2>
+          {item.description && (
+            <p className="m-0 max-w-[620px] text-lead font-normal whitespace-pre-line text-ink-2">{item.description}</p>
+          )}
+        </div>
+        {children && <div className="border-t border-line-soft pt-4">{children}</div>}
+      </FrameCard>
+    </Frame>
   );
 }
 
@@ -106,66 +120,46 @@ function Voting({ state, round, actions, pending }: { state: RoomState; round: R
 
   return (
     <>
-      <PanelSection>
-        <div className="flex flex-wrap items-center gap-4">
-          <div className="min-w-[220px] flex-1">
-            <div className="mb-2 flex justify-between gap-3 text-label font-normal">
-              <span>
-                <strong className="font-semibold">{t.voting.progress(voted, people.length)}</strong>{" "}
-                <span className="text-muted">{t.voting.voted}</span>
-              </span>
-              <span className="truncate text-muted">
-                {waiting.length ? t.voting.waitingFor(waiting) : t.voting.everyone}
-              </span>
-            </div>
-            <div
-              className="h-2 overflow-hidden rounded-full bg-frame"
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={people.length}
-              aria-valuenow={voted}
-            >
-              <div
-                className="h-full rounded-full bg-ink transition-[width]"
-                style={{ width: `${people.length ? (voted / people.length) * 100 : 0}%` }}
-              />
-            </div>
-          </div>
-          {isHost(state) && (
-            <Button variant="primary" disabled={pending} onClick={() => void actions.reveal(round.id)}>
-              {t.voting.reveal}
-            </Button>
-          )}
-        </div>
-      </PanelSection>
+      <Frame
+        title={t.voting.title}
+        note={
+          <>
+            <strong className="font-semibold text-ink">{t.voting.progress(voted, people.length)}</strong>{" "}
+            {t.voting.voted} · {waiting.length ? t.voting.waitingFor(waiting) : t.voting.everyone}
+          </>
+        }
+      >
+        <FrameCard className="py-6">
+          <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(88px,1fr))] justify-items-center gap-x-4 gap-y-6 p-0">
+            {people.map((person) => {
+              const isMe = person.id === state.me.participant_id;
+              const hasVoted = votedIds.has(person.id);
+              return (
+                <li key={person.id} className="flex flex-col items-center gap-2">
+                  <HiddenCard voted={hasVoted} size="sm" label={t.voting.seatLabel(person.display_name, hasVoted)} />
+                  <Avatar name={person.display_name} tone={avatarTone(state, person.id)} className="mt-1 size-10 text-label" />
+                  <span className={isMe ? "text-label text-violet-ink" : "text-label"}>
+                    {isMe ? t.voting.seat.you : person.display_name}
+                  </span>
+                  <span className="-mt-1.5 text-meta font-normal text-muted">
+                    {hasVoted ? t.voting.seat.voted : t.voting.seat.thinking}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </FrameCard>
+      </Frame>
 
-      <PanelSection className="py-8">
-        <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(88px,1fr))] justify-items-center gap-x-4 gap-y-6 p-0">
-          {people.map((person) => {
-            const isMe = person.id === state.me.participant_id;
-            const hasVoted = votedIds.has(person.id);
-            return (
-              <li key={person.id} className="flex flex-col items-center gap-2.5">
-                <HiddenCard voted={hasVoted} label={t.voting.seatLabel(person.display_name, hasVoted)} />
-                <span className={isMe ? "text-label text-violet-ink" : "text-label"}>
-                  {isMe ? t.voting.seat.you : person.display_name}
-                </span>
-                <span className="-mt-2 text-meta font-normal text-muted">
-                  {hasVoted ? t.voting.seat.voted : t.voting.seat.thinking}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      </PanelSection>
-
-      <PanelSection className="pt-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         {observing ? (
           <p className="m-0 text-body text-muted">{t.voting.observing}</p>
         ) : (
-          <>
-            <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2">
-              <span className="text-label font-normal text-muted">{t.voting.yourCard}</span>
+          <div role="group" aria-labelledby="your-card" className="min-w-0">
+            <div className="mb-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              <span id="your-card" className="text-label">
+                {t.voting.yourCard}
+              </span>
               <span className="text-meta text-muted">{t.voting.changeHint}</span>
             </div>
             <div className="flex flex-wrap items-end gap-2 pt-2.5">
@@ -179,9 +173,14 @@ function Voting({ state, round, actions, pending }: { state: RoomState; round: R
                 />
               ))}
             </div>
-          </>
+          </div>
         )}
-      </PanelSection>
+        {isHost(state) && (
+          <Button variant="primary" disabled={pending} onClick={() => void actions.reveal(round.id)}>
+            {t.voting.reveal}
+          </Button>
+        )}
+      </div>
     </>
   );
 }
@@ -204,63 +203,58 @@ function Revealed({
 
   return (
     <>
-      <PanelSection>
-        <div className="flex flex-wrap items-baseline gap-2">
+      <Frame title={t.revealed.title} note={t.revealed.votes(analysis.counts.total, voters(state).length)}>
+        <FrameCard className="flex flex-col gap-4">
           {analysis.recommendation ? (
-            <>
+            <div className="flex flex-wrap items-baseline gap-2">
               <span className="text-page-title tabular-nums">{cardLabel(deck, analysis.recommendation.card)}</span>
               <span className="text-body text-muted">{t.revealed.suggested} ·</span>
-            </>
+            </div>
           ) : null}
-          <span className="text-body text-muted tabular-nums">
-            {t.revealed.votes(analysis.counts.total, voters(state).length)}
-          </span>
-        </div>
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <ConsensusBadge state={analysis.state} />
-          <Tag size="sm">
-            {c.patterns[analysis.pattern]}
-            {analysis.counts.numeric > 1 && ` · ${c.stats.steps(analysis.spreadSteps)}`}
-          </Tag>
-          {analysis.flags.map((flag) => (
-            <Tag key={flag} tone="accent" size="sm">
-              {c.flags[flag]}
+          <div className="flex flex-wrap items-center gap-2">
+            <ConsensusBadge state={analysis.state} />
+            <Tag size="sm">
+              {c.patterns[analysis.pattern]}
+              {analysis.counts.numeric > 1 && ` · ${c.stats.steps(analysis.spreadSteps)}`}
             </Tag>
-          ))}
-        </div>
-      </PanelSection>
-
-      <PanelSection>
-        <VoteDistribution analysis={analysis} deck={deck} />
-      </PanelSection>
-
-      <Tabs
-        label={t.revealed.tabsLabel}
-        value={tab}
-        onChange={setTab}
-        items={[
-          { value: "statistics", label: t.revealed.statistics },
-          { value: "questions", label: `${t.revealed.questions} · ${analysis.questions.length}` },
-        ]}
-      />
-      <PanelSection role="tabpanel" className="pt-4">
-        {tab === "statistics" ? (
-          <StatList rows={statRows(analysis, deck)} headers={c.stats.headers} />
-        ) : (
-          <QuestionList
-            analysis={analysis}
-            deck={deck}
-            names={namesById(state)}
-            emptyText={t.revealed.noQuestions}
+            {analysis.flags.map((flag) => (
+              <Tag key={flag} tone="accent" size="sm">
+                {c.flags[flag]}
+              </Tag>
+            ))}
+          </div>
+          <VoteDistribution analysis={analysis} deck={deck} />
+        </FrameCard>
+        <FrameCard className="p-0">
+          <Tabs
+            label={t.revealed.tabsLabel}
+            value={tab}
+            onChange={setTab}
+            className="px-4"
+            items={[
+              { value: "statistics", label: t.revealed.statistics },
+              { value: "questions", label: `${t.revealed.questions} · ${analysis.questions.length}` },
+            ]}
           />
-        )}
-      </PanelSection>
+          <div role="tabpanel" className="p-4">
+            {tab === "statistics" ? (
+              <StatList rows={statRows(analysis, deck)} headers={c.stats.headers} />
+            ) : (
+              <QuestionList
+                analysis={analysis}
+                deck={deck}
+                names={namesById(state)}
+                emptyText={t.revealed.noQuestions}
+              />
+            )}
+          </div>
+        </FrameCard>
+      </Frame>
 
       {host ? (
-        <PanelSection className="flex flex-col gap-4">
-          <div className="flex flex-col gap-2">
-            <span className="text-label">{t.revealed.estimate}</span>
-            <div className="flex flex-wrap items-end gap-2 pt-1.5">
+        <Frame title={t.revealed.estimate}>
+          <FrameCard className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-end gap-2 pt-1.5" role="group" aria-label={t.revealed.estimate}>
               {numericCards(deck).map((card) => (
                 <PokerCard
                   key={card.value}
@@ -271,33 +265,33 @@ function Revealed({
                 />
               ))}
             </div>
-          </div>
-          <TextArea
-            label={t.revealed.note}
-            placeholder={t.revealed.notePlaceholder}
-            value={note}
-            onChange={(event) => setNote(event.target.value)}
-            rows={2}
-            maxLength={2000}
-          />
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button variant="ghost" disabled={pending} onClick={() => void actions.skip(item.id)}>
-              {t.revealed.skip}
-            </Button>
-            <Button variant="outline" disabled={pending} onClick={() => void actions.startRound(item.id)}>
-              {t.revealed.revote}
-            </Button>
-            <Button
-              variant="accent"
-              disabled={pending || !estimate}
-              onClick={() => estimate && void actions.finalize(item.id, estimate, note)}
-            >
-              {t.revealed.confirm(estimate ? cardLabel(deck, estimate) : "")}
-            </Button>
-          </div>
-        </PanelSection>
+            <TextArea
+              label={t.revealed.note}
+              placeholder={t.revealed.notePlaceholder}
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+              rows={2}
+              maxLength={2000}
+            />
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button variant="ghost" disabled={pending} onClick={() => void actions.skip(item.id)}>
+                {t.revealed.skip}
+              </Button>
+              <Button variant="outline" disabled={pending} onClick={() => void actions.startRound(item.id)}>
+                {t.revealed.revote}
+              </Button>
+              <Button
+                variant="primary"
+                disabled={pending || !estimate}
+                onClick={() => estimate && void actions.finalize(item.id, estimate, note)}
+              >
+                {t.revealed.confirm(estimate ? cardLabel(deck, estimate) : "")}
+              </Button>
+            </div>
+          </FrameCard>
+        </Frame>
       ) : (
-        <PanelSection className="text-label font-normal text-muted">{t.revealed.waitingForHost}</PanelSection>
+        <p className="m-0 text-label font-normal text-muted">{t.revealed.waitingForHost}</p>
       )}
     </>
   );
@@ -307,12 +301,12 @@ function Done({ state, item, actions, pending }: { state: RoomState; item: Item 
   const deck = deckOf(state);
   const allDone = state.items.every((i) => i.status === "estimated" || i.status === "skipped");
   return (
-    <PanelSection className="flex flex-col items-start gap-3">
-      <div className="text-card-title">
-        {item.status === "estimated" && item.final_estimate
-          ? t.done.estimated(cardLabel(deck, item.final_estimate))
-          : t.done.skipped}
-      </div>
+    <div className="flex flex-col items-start gap-3">
+      {item.status === "estimated" && item.final_estimate ? (
+        <StatusPill state="ok">{t.done.estimated(cardLabel(deck, item.final_estimate))}</StatusPill>
+      ) : (
+        <StatusPill state="neutral">{t.done.skipped}</StatusPill>
+      )}
       {item.notes.map((note) => (
         <p key={note.id} className="m-0 text-body text-muted">
           {note.content}
@@ -320,10 +314,10 @@ function Done({ state, item, actions, pending }: { state: RoomState; item: Item 
       ))}
       {allDone && <p className="m-0 text-body text-muted">{t.done.allDone}</p>}
       {allDone && isHost(state) && (
-        <Button variant="accent" disabled={pending} onClick={() => void actions.closeRoom()}>
+        <Button variant="primary" disabled={pending} onClick={() => void actions.closeRoom()}>
           {t.done.endSession}
         </Button>
       )}
-    </PanelSection>
+    </div>
   );
 }

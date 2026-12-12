@@ -10,6 +10,15 @@ export function deckOf(state: RoomState): Deck {
   return DECKS[state.room.deck as keyof typeof DECKS] ?? FIBONACCI_DECK;
 }
 
+/** A person's avatar colour (the suite's four, by order of joining); yours is ink. */
+export function avatarTone(state: RoomState, participantId: string): AvatarTone {
+  if (participantId === state.me.participant_id) return "me";
+  const index = state.participants.findIndex((p) => p.id === participantId);
+  return ((Math.max(index, 0) % 4) + 1) as AvatarTone;
+}
+
+export type AvatarTone = 1 | 2 | 3 | 4 | "me";
+
 export function currentItem(state: RoomState): Item | undefined {
   return state.items.find((item) => item.id === state.room.current_item_id);
 }

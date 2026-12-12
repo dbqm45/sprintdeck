@@ -1,14 +1,16 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
+import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
-import { Panel, PanelSection } from "@/components/ui/panel";
-import { Wordmark } from "@/components/ui/wordmark";
+import { Frame, FrameCard } from "@/components/ui/frame";
+import { StatusPill } from "@/components/ui/status-pill";
+import { SuiteIcon } from "@/components/ui/suite-icons";
 import type { RoomState } from "@/lib/supabase/rooms";
 import { en } from "@/messages/en";
 import { AgendaPanel } from "./agenda-panel";
 import { isHost } from "./derive";
+import { SessionCard } from "./session-card";
 import { Stage } from "./stage";
 import { SummaryView } from "./summary-view";
 import { TeamPanel } from "./team-panel";
@@ -69,18 +71,28 @@ export function RoomView({
     setHostSecret(null);
   };
 
+  const host = state.participants.find((p) => p.role === "host");
+  const roomLine = [
+    t.people(state.participants.length),
+    host && t.facilitatedBy(host.display_name),
+    t.deck(t.decks[state.room.deck] ?? state.room.deck),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6">
-      <nav className="flex h-16 items-center justify-between gap-4">
-        <Link href="/" className="shrink-0">
-          <Wordmark />
-        </Link>
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="hidden min-w-0 truncate text-label font-normal text-muted sm:block">
-            {state.room.title}
-          </span>
+    <AppShell place="room" room={{ slug, title: state.room.title }}>
+      <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="m-0 min-w-0 text-page-title [overflow-wrap:anywhere]">{state.room.title}</h1>
+            <StatusPill state={closed ? "neutral" : "ok"}>{closed ? t.closed : t.live}</StatusPill>
+          </div>
+          <p className="m-0 mt-1 text-body text-muted">{roomLine}</p>
+        </div>
+        <div className="flex shrink-0 flex-wrap gap-2">
           {!closed && (
-            <Button variant="ghost" onClick={() => setShowSummary((value) => !value)}>
+            <Button variant="outline" onClick={() => setShowSummary((value) => !value)}>
               {showSummary ? t.nav.backToRoom : t.nav.summary}
             </Button>
           )}
@@ -88,13 +100,13 @@ export function RoomView({
             {copied ? t.nav.copied : t.nav.invite}
           </Button>
         </div>
-      </nav>
+      </header>
 
       {hostSecret && isHost(state) && (
-        <Panel className="mb-6">
-          <PanelSection className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <Frame className="mb-5">
+          <FrameCard className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <div className="text-card-title">{t.hostLink.title}</div>
+              <div className="text-lead">{t.hostLink.title}</div>
               <p className="m-0 mt-0.5 text-meta text-muted">{t.hostLink.body}</p>
             </div>
             <div className="flex shrink-0 gap-2">
@@ -108,16 +120,21 @@ export function RoomView({
                 {t.hostLink.dismiss}
               </Button>
             </div>
-          </PanelSection>
-        </Panel>
+          </FrameCard>
+        </Frame>
       )}
 
       {error && (
         <div
           role="alert"
-          className="mb-6 flex items-center justify-between gap-3 rounded-md bg-problem-bg px-4 py-3 text-label font-normal text-problem"
+          className="mb-5 flex items-center justify-between gap-3 rounded-lg border border-problem-line bg-problem-bg px-4 py-3 text-label font-normal text-ink"
         >
-          <span>{error}</span>
+          <span className="flex items-center gap-2">
+            <span className="text-problem">
+              <SuiteIcon name="problem" size={16} />
+            </span>
+            {error}
+          </span>
           <Button variant="ghost" size="sm" onClick={actions.dismissError} aria-label="Dismiss">
             ×
           </Button>
@@ -127,14 +144,17 @@ export function RoomView({
       {closed || showSummary ? (
         <SummaryView state={state} />
       ) : (
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <Stage state={state} actions={actions} pending={pending} />
-          <div className="flex flex-col gap-6">
-            <TeamPanel state={state} online={online} actions={actions} />
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="flex min-w-0 flex-col gap-5">
+            <Stage state={state} actions={actions} pending={pending} />
+          </div>
+          <div className="flex min-w-0 flex-col gap-5">
             <AgendaPanel state={state} actions={actions} pending={pending} />
+            <SessionCard state={state} />
+            <TeamPanel state={state} online={online} actions={actions} />
           </div>
         </div>
       )}
-    </main>
+    </AppShell>
   );
 }

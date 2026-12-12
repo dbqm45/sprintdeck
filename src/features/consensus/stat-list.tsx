@@ -24,7 +24,7 @@ export function StatList({ rows, headers }: { rows: StatRow[]; headers: [string,
         {rows.map((row) => (
           <tr key={row.title}>
             <td className="py-3 align-middle">
-              <div className="text-[16px] leading-[22px] font-medium">{row.title}</div>
+              <div className="text-lead">{row.title}</div>
               {row.caption && <div className="mt-0.5 text-meta text-muted">{row.caption}</div>}
             </td>
             <td className="py-3 pl-6 text-right align-middle tabular-nums">{row.value}</td>

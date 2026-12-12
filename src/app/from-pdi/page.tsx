@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { SoloCard, SoloNotice } from "@/components/layout/solo-card";
+import { buttonClasses } from "@/components/ui/button";
 import { getBrowserClient } from "@/lib/supabase/client";
 import type { CreatedRoom } from "@/lib/supabase/rooms";
 import type { AgendaCheck } from "@/lib/pdi-agenda";
@@ -90,15 +92,13 @@ export default function FromPdi() {
   }, [router]);
 
   return (
-    <main className="mx-auto flex min-h-[60vh] w-full max-w-xl flex-col justify-center gap-4 px-4">
-      <h1 className="m-0 text-xl font-semibold">{t.title}</h1>
-      <p className="m-0">{t.lead}</p>
-      <p role={state === "error" ? "alert" : "status"}>{message}</p>
+    <SoloCard title={t.title} lead={t.lead}>
+      <SoloNotice problem={state === "error"}>{message}</SoloNotice>
       {state === "sign-in" ? (
-        <a className="underline" href="/auth/suite/login?next=/from-pdi">
+        <a className={buttonClasses({ variant: "primary", block: true })} href="/auth/suite/login?next=/from-pdi">
           {en.suite.signIn}
         </a>
       ) : null}
-    </main>
+    </SoloCard>
   );
 }

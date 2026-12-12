@@ -36,14 +36,28 @@ export const test = base.extend({
 });
 export { expect };
 
+/** Records every Content Security Policy violation the page reports (read them with `violationsOf`). */
+export async function watchViolations(page: Page) {
+  await page.addInitScript(() => {
+    const violations: string[] = [];
+    (window as unknown as { cspViolations: string[] }).cspViolations = violations;
+    document.addEventListener("securitypolicyviolation", (event) =>
+      violations.push(`${event.violatedDirective} ${event.blockedURI}`),
+    );
+  });
+}
+
+export const violationsOf = (page: Page) =>
+  page.evaluate(() => (window as unknown as { cspViolations: string[] }).cspViolations);
+
 /** A participant with their own browser context = their own anonymous user. */
 export async function person(
   browser: Browser,
-  options: { colorScheme?: "light" | "dark"; width?: number } = {},
+  options: { colorScheme?: "light" | "dark"; width?: number; height?: number } = {},
 ): Promise<Page> {
   const context = await browser.newContext({
     colorScheme: options.colorScheme ?? "light",
-    viewport: { width: options.width ?? 1280, height: 1000 },
+    viewport: { width: options.width ?? 1280, height: options.height ?? 1000 },
   });
   await mockTurnstile(context);
   return context.newPage();

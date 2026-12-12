@@ -26,7 +26,7 @@ npm run dev        # http://localhost:3000 — symulator: /simulator
 | `npm run db:reset` | odtwarza bazę z migracji |
 | `npm run db:types` | regeneruje `src/lib/supabase/database.types.ts` po zmianie migracji |
 | `npm run db:env` | zapisuje klucze lokalnego Supabase do `.env.local` |
-| `npm run e2e` | testy end-to-end (Playwright): buduje aplikację, uruchamia ją i przechodzi przepływy z kilkoma uczestnikami |
+| `npm run e2e` | testy end-to-end (Playwright): buduje aplikację, uruchamia ją i przechodzi przepływy z kilkoma uczestnikami; `e2e/accessibility.spec.ts` sprawdza każdą stronę axe-core |
 
 Backend pokoi wymaga Dockera. Po `npm run db:start` uruchom `npm run db:env` — zapisze klucze
 lokalnego Supabase do `.env.local` (ręcznie: skopiuj `.env.example` i wpisz `PUBLISHABLE_KEY`
@@ -78,7 +78,8 @@ Lokalnie:
 - `src/lib/deck.ts` — definicja talii.
 - `src/app/globals.css` — wygląd suity jako motyw Tailwind: kolory i skala tekstu tylko z tokenów, domyślna paleta Tailwind wyłączona, Inter, tylko tryb jasny (sekcja „Wygląd suity”).
 - `src/design/` — przypięta kopia `design/` z dbqm45/di-contract; nie edytuj jej tutaj.
-- `src/components/ui` — komponenty bazowe: Button, Panel, Chip/Tag, Badge, Tabs, TextField, SegmentedControl, PokerCard, Wordmark.
+- `src/components/ui` — komponenty bazowe: Button, Panel, Frame/FrameCard (`dis-frame`/`dis-card`), Chip/Tag, StatusPill i ikony suity (`suite-icons.tsx`), Tabs, TextField, SegmentedControl, PokerCard, Wordmark.
+- `src/components/layout` — powłoka suity (`AppShell`: menu i górny pasek pokoju i Simulatora) i strona wokół logowania (`SoloCard`).
 - `src/features/consensus` — widoki wyniku Consensus Engine: wykres rozkładu głosów, statystyki, pytania, plakietka stanu.
 - `src/messages/en.ts` — wszystkie teksty interfejsu (EN).
 - `src/features/simulator` + `src/app/simulator` — symulator silnika do rozmów walidacyjnych.
@@ -91,7 +92,7 @@ Lokalnie:
 
 Sprintdeck jest poza suitą, ale ma jej wygląd (krok K1 planu `docs/plan-redesign-suity.md` w dbqm45/pdi). `src/design/`
 to kopia `design/` z dbqm45/di-contract z commita w `scripts/design-pin.json`: tokeny, wspólne klasy `dis-*`, czcionka
-Inter, znak Sprintdecka i ikony pięciu stanów. Kopii nie edytuje się ręcznie:
+Inter, znak Sprintdecka, ikony pięciu stanów i ikona menu. Kopii nie edytuje się ręcznie:
 
 - `node scripts/sync-design.mjs sync` kopiuje pliki z przypiętego commita (aktualizacja: zmień `commit`, uruchom
   `sync`, testy, PR);
@@ -101,7 +102,28 @@ Inter, znak Sprintdecka i ikony pięciu stanów. Kopii nie edytuje się ręcznie
 `text-muted`, `border-line`, `text-problem` …) i skalę tekstu (`text-display`, `text-page-title`, `text-body`,
 `text-meta` …). Koloru nie wpisuje się wprost, trybu ciemnego nie ma. Pomarańcz jest tylko w znaku: główny przycisk
 jest czarny (`bg-ink text-card`), a zaznaczenie i ustalenia Consensus Engine fioletowe (`violet-soft`/`violet-ink`).
-Pilnuje tego `src/lib/look.test.ts`.
+Pilnuje tego `src/lib/look.test.ts`, który odrzuca też rozmiary tekstu spoza tokenów (`text-[15px]`, `text-xl`).
+
+Ekrany według kanwy suity (krok K2, decyzja SD1):
+
+- **Powłoka** (`AppShell`, `dis-shell`): pokój i Simulator mają menu tylko z miejscami, które istnieją („New room”,
+  bieżący pokój, „Simulator”), i górny pasek ze ścieżką. Na telefonie menu składa się bez skryptu. Strona główna
+  zostaje w swoim układzie, na tokenach.
+- **Pokój** (`/r/[slug]`, plansza „SprintDeck: pokój estymacji”): nagłówek z tytułem pokoju, stanem „Live”/„Closed”
+  i jedną linią (osoby, prowadzący, talia); w lewej kolumnie ramki pozycji, „Votes” (karty odwrócone na fioletowo,
+  awatary suity) i wyniku, pod nimi karty do głosowania i jedyny czarny przycisk; w prawej „Queue” (agenda z oceną
+  przy każdej pozycji), „Session” (punkty z `summarize()`) i zespół. Elementów kanwy bez danych w Sprintdecku
+  (klucz i import z Jiry, kryteria akceptacji, pojemność sprintu, czas sesji) nie ma.
+- **Stany** są `StatusPill` suity (`dis-pill` z ikoną i słowem): werdykt Consensus Engine `ok`/`waiting`/`problem`/
+  `neutral` (`CONSENSUS_PILL`), głosowanie `progress`, stan pokoju `ok`/`neutral`. Kształty ikon porównuje z
+  `src/design/icons/` test `src/components/ui/suite-icons.test.ts`.
+- **Strony wokół logowania** (`/auth/suite/done`, `/from-pdi`) mają wygląd „Soft: logowanie” (decyzja W12): znak,
+  tytuł, jedna biała karta ze stanem i jednym czarnym przyciskiem.
+- **Dostępność:** `e2e/accessibility.spec.ts` przechodzi stronę główną, Simulator, obie strony logowania i każdy stan
+  pokoju (dołączenie, przed głosowaniem, głosowanie, wynik, wszystko ocenione, podsumowanie) na desktopie i telefonie:
+  axe-core (WCAG 2.0/2.1 A i AA) nie przepuszcza problemu `serious` ani `critical`, a strona nie może się przewijać w
+  poziomie, mieć błędu skryptu ani niczego zablokowanego przez CSP. Zrzuty każdego stanu są w raporcie Playwright,
+  który CI zapisuje po każdym przebiegu.
 
 ## Przed publicznym linkiem: ochrona przed nadużyciami
 

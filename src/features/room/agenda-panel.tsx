@@ -1,9 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Eyebrow, Panel, PanelSection } from "@/components/ui/panel";
+import { Frame, FrameCard } from "@/components/ui/frame";
 import { cx } from "@/lib/cx";
 import type { RoomState } from "@/lib/supabase/rooms";
 import { cardLabel } from "@/features/consensus/format";
@@ -35,43 +34,45 @@ export function AgendaPanel({
   };
 
   return (
-    <Panel>
-      <PanelSection className="px-3 pt-5 pb-3">
-        <Eyebrow className="px-3 pb-2 text-label font-normal">{t.title(done, items.length)}</Eyebrow>
+    <Frame title={t.queue} note={t.title(done, items.length)}>
+      <FrameCard className="p-1.5">
         <ol className="m-0 list-none p-0">
           {items.map((item, index) => {
             const isCurrent = item.id === state.room.current_item_id;
             const round = latestRound(state, item.id);
             const canSelect = host && !isCurrent && !voting && item.status !== "estimated";
+            const isVoting = isCurrent && round?.status === "voting";
             const content = (
               <>
                 <span
-                  className={cx(
-                    "w-5 shrink-0 tabular-nums",
-                    isCurrent ? "font-semibold text-violet-ink" : "text-muted",
-                  )}
+                  className={cx("w-5 shrink-0 tabular-nums", isCurrent ? "font-semibold text-violet-ink" : "text-muted")}
                 >
                   {index + 1}
                 </span>
-                <span
-                  className={cx(
-                    "min-w-0 flex-1 truncate text-left",
-                    isCurrent ? "font-medium text-ink" : item.status === "pending" ? "text-ink" : "text-muted",
-                    item.status === "skipped" && "line-through",
-                  )}
-                >
-                  {item.title}
-                </span>
-                {item.status === "estimated" && item.final_estimate && (
-                  <span className="grid h-8 min-w-6 place-items-center rounded-[6px] border border-line px-1 text-meta font-semibold">
-                    {cardLabel(deck, item.final_estimate)}
+                <span className="flex min-w-0 flex-1 flex-col text-left">
+                  <span
+                    className={cx(
+                      "truncate",
+                      isCurrent ? "font-semibold text-ink" : item.status === "pending" ? "text-ink" : "text-muted",
+                      item.status === "skipped" && "line-through",
+                    )}
+                  >
+                    {item.title}
                   </span>
-                )}
-                {isCurrent && round?.status === "voting" && (
-                  <Badge tone="positive" size="xs">
-                    {en.room.join.voting}
-                  </Badge>
-                )}
+                  {isVoting && <span className="text-meta text-progress">{t.votingNow}</span>}
+                </span>
+                <Estimate
+                  label={
+                    item.status === "estimated" && item.final_estimate
+                      ? cardLabel(deck, item.final_estimate)
+                      : isVoting
+                        ? "…"
+                        : "–"
+                  }
+                  done={item.status === "estimated"}
+                  current={isVoting}
+                />
+                {canSelect && <span className="sr-only">{t.makeCurrent}</span>}
               </>
             );
             const rowClasses = cx(
@@ -83,9 +84,8 @@ export function AgendaPanel({
                 {canSelect ? (
                   <button
                     type="button"
-                    className={cx(rowClasses, "transition-colors hover:bg-frame")}
+                    className={cx(rowClasses, "transition-colors hover:bg-hover")}
                     onClick={() => void actions.setCurrentItem(item.id)}
-                    aria-label={t.setCurrent(item.title)}
                   >
                     {content}
                   </button>
@@ -96,9 +96,9 @@ export function AgendaPanel({
             );
           })}
         </ol>
-      </PanelSection>
+      </FrameCard>
       {host && state.room.status === "open" && (
-        <PanelSection className="py-4">
+        <FrameCard>
           <form onSubmit={(event) => void add(event)} className="flex gap-2">
             <label className="sr-only" htmlFor="new-item">
               {t.addLabel}
@@ -115,8 +115,27 @@ export function AgendaPanel({
               {t.add}
             </Button>
           </form>
-        </PanelSection>
+        </FrameCard>
       )}
-    </Panel>
+    </Frame>
+  );
+}
+
+/** The estimate box at the end of a queue row: the final estimate, "…" while voting, "–" before. Decorative only
+ * where the row says the same in words. */
+function Estimate({ label, done, current }: { label: string; done: boolean; current: boolean }) {
+  return (
+    <span
+      className={cx(
+        "grid h-7 min-w-8 shrink-0 place-items-center rounded-sm border px-2 text-label font-semibold tabular-nums",
+        done
+          ? "border-line bg-frame text-ink"
+          : current
+            ? "border-progress-line bg-progress-bg text-progress"
+            : "border-line-soft bg-card text-muted",
+      )}
+    >
+      {label}
+    </span>
   );
 }

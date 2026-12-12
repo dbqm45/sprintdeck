@@ -42,7 +42,7 @@ export default function Home() {
           <Tag tone="accent" size="sm" className="self-start">
             {t.overline}
           </Tag>
-          <h1 className="m-0 text-[36px]/[40px] font-semibold tracking-[-0.03em] sm:text-display">
+          <h1 className="m-0 text-page-title sm:text-display">
             {t.hero[0]}
             <br />
             {t.hero[1]}
@@ -53,7 +53,7 @@ export default function Home() {
             <PanelSection className="p-5">
               <div className="mb-3 flex flex-col items-start gap-2">
                 <Eyebrow className="text-label font-normal">{t.preview.title}</Eyebrow>
-                <ConsensusBadge state={analysis.state} size="sm" />
+                <ConsensusBadge state={analysis.state} />
               </div>
               <VoteDistribution analysis={analysis} deck={FIBONACCI_DECK} height={96} compact />
               <div className="mt-2 border-t border-line-soft">
@@ -76,7 +76,7 @@ export default function Home() {
             <Panel className="h-full">
               <PanelSection>
                 <div className="text-meta font-semibold text-muted">{String(index + 1).padStart(2, "0")}</div>
-                <h3 className="m-0 mt-2 text-[16px] leading-[22px] font-medium">{step.title}</h3>
+                <h3 className="m-0 mt-2 text-lead">{step.title}</h3>
                 <p className="m-0 mt-1 text-label font-normal text-muted">{step.body}</p>
               </PanelSection>
             </Panel>

@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { SoloCard, SoloNotice } from "@/components/layout/solo-card";
+import { buttonClasses } from "@/components/ui/button";
 import { getBrowserClient } from "@/lib/supabase/client";
 import { rememberName } from "@/features/room/use-room";
 import { en } from "@/messages/en";
@@ -41,13 +43,14 @@ export default function SuiteDone() {
   }, [router]);
 
   return (
-    <main className="mx-auto flex min-h-[60vh] w-full max-w-xl flex-col justify-center gap-4 px-4">
-      <p role={error ? "alert" : "status"}>{error ?? t.signingIn}</p>
+    <SoloCard title={t.title}>
+      <SoloNotice problem={!!error}>{error ?? t.signingIn}</SoloNotice>
       {error ? (
-        <a className="underline" href="/auth/suite/login">
-          {t.signIn}
+        // A route handler, not a page: a plain link, so the browser leaves for the suite's sign-in.
+        <a className={buttonClasses({ variant: "primary", block: true })} href="/auth/suite/login">
+          {t.tryAgain}
         </a>
       ) : null}
-    </main>
+    </SoloCard>
   );
 }
