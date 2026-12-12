@@ -5,11 +5,12 @@ export type ButtonVariant = "primary" | "accent" | "outline" | "ghost";
 
 const VARIANTS: Record<ButtonVariant, string> = {
   // The next step of a round (Reveal cards). One per view.
-  primary: "border-transparent bg-ink text-surface hover:opacity-90",
-  // The one commit action of a screen (Confirm, Create room, Join room).
-  accent: "border-transparent bg-brand-strong text-on-brand hover:bg-brand",
-  outline: "border-line-strong bg-surface text-ink hover:bg-surface-muted",
-  ghost: "border-transparent bg-transparent text-ink-muted hover:bg-surface-muted hover:text-ink",
+  primary: "border-transparent bg-ink text-card hover:bg-ink-2",
+  // The one commit action of a screen (Confirm, Create room, Join room). Black like primary: the suite has one
+  // primary button colour, and a screen shows one of the two.
+  accent: "border-transparent bg-ink text-card hover:bg-ink-2",
+  outline: "border-line bg-card text-ink hover:bg-frame",
+  ghost: "border-transparent bg-transparent text-muted hover:bg-frame hover:text-ink",
 };
 
 interface ButtonStyleOptions {
@@ -26,10 +27,10 @@ export function buttonClasses({ variant = "outline", size = "md", block, classNa
   return cx(
     // Each variant sets its own border colour, so none competes with a base one.
     "inline-flex items-center gap-1.5 rounded-md border whitespace-nowrap transition-colors",
-    "disabled:cursor-not-allowed disabled:border-transparent disabled:bg-surface-muted disabled:text-ink-faint",
+    "disabled:cursor-not-allowed disabled:border-transparent disabled:bg-frame disabled:text-muted",
     block
       ? "h-11 w-full justify-center px-4 text-label"
-      : { sm: "h-8 px-2 text-caption font-medium", md: "h-10 px-4 text-label", lg: "h-11 px-4 text-label" }[size],
+      : { sm: "h-8 px-2 text-meta font-medium", md: "h-10 px-4 text-label", lg: "h-11 px-4 text-label" }[size],
     VARIANTS[variant],
     className,
   );

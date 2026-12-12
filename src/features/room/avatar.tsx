@@ -12,7 +12,7 @@ export function Avatar({ name, label, className }: { name?: string; label?: stri
     <span
       aria-hidden="true"
       className={cx(
-        "grid size-8 shrink-0 place-items-center rounded-full bg-surface-muted text-caption font-semibold text-ink",
+        "grid size-8 shrink-0 place-items-center rounded-full bg-frame text-meta font-semibold text-ink",
         className,
       )}
     >

@@ -6,7 +6,7 @@ type Size = "sm" | "md" | "lg";
 
 const SIZES: Record<Size, string> = {
   sm: "h-16 w-11 text-[20px] leading-6",
-  md: "h-20 w-14 text-card",
+  md: "h-20 w-14 text-section-title",
   lg: "h-[104px] w-[72px] text-[28px] leading-8",
 };
 
@@ -14,7 +14,7 @@ const SIZES: Record<Size, string> = {
 const WORD_SIZES: Record<Size, string> = {
   sm: "h-16 min-w-16 px-3 text-label font-semibold",
   md: "h-20 min-w-20 px-3 text-body font-semibold",
-  lg: "h-[104px] min-w-24 px-3 text-heading font-semibold",
+  lg: "h-[104px] min-w-24 px-3 text-card-title font-semibold",
 };
 
 const sizeClasses = (card: Card, size: Size) => (card.label.length > 2 ? WORD_SIZES[size] : SIZES[size]);
@@ -39,8 +39,8 @@ export function PokerCard({
         sizeClasses(card, size),
         "border transition-[translate,box-shadow,background-color] duration-150 ease-out",
         selected
-          ? "-translate-y-1.5 border-brand bg-brand text-on-brand shadow-lift"
-          : cx("border-line-strong bg-surface hover:-translate-y-0.5", card.kind === "numeric" ? "text-ink" : "text-ink-muted"),
+          ? "-translate-y-1.5 border-violet bg-violet text-card shadow-panel"
+          : cx("border-line bg-card hover:-translate-y-0.5", card.kind === "numeric" ? "text-ink" : "text-muted"),
         className,
       )}
       {...props}
@@ -60,8 +60,8 @@ export function HiddenCard({ voted, size = "lg", label }: { voted: boolean; size
         base,
         SIZES[size],
         voted
-          ? "bg-surface-muted bg-[radial-gradient(var(--line-strong)_1.5px,transparent_1.6px)] bg-size-[10px_10px]"
-          : "border-[1.5px] border-dashed border-line-strong",
+          ? "bg-frame bg-[radial-gradient(var(--line)_1.5px,transparent_1.6px)] bg-size-[10px_10px]"
+          : "border-[1.5px] border-dashed border-line",
       )}
     />
   );

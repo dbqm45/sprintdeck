@@ -18,7 +18,7 @@ export function SegmentedControl<T extends string>({
   label: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="grid auto-cols-fr grid-flow-col gap-1 rounded-md bg-surface-muted p-1">
+    <div role="radiogroup" aria-label={label} className="grid auto-cols-fr grid-flow-col gap-1 rounded-md bg-frame p-1">
       {options.map((option) => {
         const checked = option.value === value;
         return (
@@ -30,7 +30,7 @@ export function SegmentedControl<T extends string>({
             onClick={() => onChange(option.value)}
             className={cx(
               "h-10 rounded-sm text-label transition-colors",
-              checked ? "bg-surface-raised text-ink shadow-[0_1px_2px_rgba(26,25,24,0.08)]" : "text-ink-muted hover:text-ink",
+              checked ? "bg-card text-ink shadow-panel" : "text-muted hover:text-ink",
             )}
           >
             {option.label}

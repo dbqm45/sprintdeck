@@ -46,7 +46,7 @@ export function Stage({ state, actions, pending }: StageProps) {
   if (!item) {
     return (
       <Panel>
-        <PanelSection className="py-10 text-center text-body text-ink-muted">
+        <PanelSection className="py-10 text-center text-body text-muted">
           {host ? t.empty.host : t.empty.guest}
         </PanelSection>
       </Panel>
@@ -61,7 +61,7 @@ export function Stage({ state, actions, pending }: StageProps) {
         <Done state={state} item={item} actions={actions} pending={pending} />
       ) : !round ? (
         <PanelSection className="flex flex-col items-start gap-3">
-          <p className="m-0 text-body text-ink-muted">{host ? t.notStarted.host : t.notStarted.guest}</p>
+          <p className="m-0 text-body text-muted">{host ? t.notStarted.host : t.notStarted.guest}</p>
           {host && (
             <Button variant="primary" disabled={pending} onClick={() => void actions.startRound(item.id)}>
               {t.notStarted.start}
@@ -83,9 +83,9 @@ function ItemHeader({ state, item, round }: { state: RoomState; item: Item; roun
       <Eyebrow className="text-label font-normal">
         {t.itemOf(item.position, state.items.length, round?.number ?? null)}
       </Eyebrow>
-      <h1 className="m-0 mt-1 text-title">{item.title}</h1>
+      <h1 className="m-0 mt-1 text-page-title">{item.title}</h1>
       {item.description && (
-        <p className="m-0 mt-2 max-w-[560px] text-label font-normal whitespace-pre-line text-ink-muted">
+        <p className="m-0 mt-2 max-w-[560px] text-label font-normal whitespace-pre-line text-muted">
           {item.description}
         </p>
       )}
@@ -112,14 +112,14 @@ function Voting({ state, round, actions, pending }: { state: RoomState; round: R
             <div className="mb-2 flex justify-between gap-3 text-label font-normal">
               <span>
                 <strong className="font-semibold">{t.voting.progress(voted, people.length)}</strong>{" "}
-                <span className="text-ink-muted">{t.voting.voted}</span>
+                <span className="text-muted">{t.voting.voted}</span>
               </span>
-              <span className="truncate text-ink-muted">
+              <span className="truncate text-muted">
                 {waiting.length ? t.voting.waitingFor(waiting) : t.voting.everyone}
               </span>
             </div>
             <div
-              className="h-2 overflow-hidden rounded-full bg-surface-muted"
+              className="h-2 overflow-hidden rounded-full bg-frame"
               role="progressbar"
               aria-valuemin={0}
               aria-valuemax={people.length}
@@ -147,10 +147,10 @@ function Voting({ state, round, actions, pending }: { state: RoomState; round: R
             return (
               <li key={person.id} className="flex flex-col items-center gap-2.5">
                 <HiddenCard voted={hasVoted} label={t.voting.seatLabel(person.display_name, hasVoted)} />
-                <span className={isMe ? "text-label text-brand-ink" : "text-label"}>
+                <span className={isMe ? "text-label text-violet-ink" : "text-label"}>
                   {isMe ? t.voting.seat.you : person.display_name}
                 </span>
-                <span className="-mt-2 text-overline font-normal text-ink-muted">
+                <span className="-mt-2 text-meta font-normal text-muted">
                   {hasVoted ? t.voting.seat.voted : t.voting.seat.thinking}
                 </span>
               </li>
@@ -161,12 +161,12 @@ function Voting({ state, round, actions, pending }: { state: RoomState; round: R
 
       <PanelSection className="pt-6">
         {observing ? (
-          <p className="m-0 text-body text-ink-muted">{t.voting.observing}</p>
+          <p className="m-0 text-body text-muted">{t.voting.observing}</p>
         ) : (
           <>
             <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2">
-              <span className="text-label font-normal text-ink-muted">{t.voting.yourCard}</span>
-              <span className="text-caption text-ink-muted">{t.voting.changeHint}</span>
+              <span className="text-label font-normal text-muted">{t.voting.yourCard}</span>
+              <span className="text-meta text-muted">{t.voting.changeHint}</span>
             </div>
             <div className="flex flex-wrap items-end gap-2 pt-2.5">
               {deck.cards.map((card) => (
@@ -208,11 +208,11 @@ function Revealed({
         <div className="flex flex-wrap items-baseline gap-2">
           {analysis.recommendation ? (
             <>
-              <span className="text-kpi tabular-nums">{cardLabel(deck, analysis.recommendation.card)}</span>
-              <span className="text-body text-ink-muted">{t.revealed.suggested} ·</span>
+              <span className="text-page-title tabular-nums">{cardLabel(deck, analysis.recommendation.card)}</span>
+              <span className="text-body text-muted">{t.revealed.suggested} ·</span>
             </>
           ) : null}
-          <span className="text-body text-ink-muted tabular-nums">
+          <span className="text-body text-muted tabular-nums">
             {t.revealed.votes(analysis.counts.total, voters(state).length)}
           </span>
         </div>
@@ -223,7 +223,7 @@ function Revealed({
             {analysis.counts.numeric > 1 && ` · ${c.stats.steps(analysis.spreadSteps)}`}
           </Tag>
           {analysis.flags.map((flag) => (
-            <Tag key={flag} tone="brand" size="sm">
+            <Tag key={flag} tone="accent" size="sm">
               {c.flags[flag]}
             </Tag>
           ))}
@@ -297,7 +297,7 @@ function Revealed({
           </div>
         </PanelSection>
       ) : (
-        <PanelSection className="text-label font-normal text-ink-muted">{t.revealed.waitingForHost}</PanelSection>
+        <PanelSection className="text-label font-normal text-muted">{t.revealed.waitingForHost}</PanelSection>
       )}
     </>
   );
@@ -308,17 +308,17 @@ function Done({ state, item, actions, pending }: { state: RoomState; item: Item 
   const allDone = state.items.every((i) => i.status === "estimated" || i.status === "skipped");
   return (
     <PanelSection className="flex flex-col items-start gap-3">
-      <div className="text-heading">
+      <div className="text-card-title">
         {item.status === "estimated" && item.final_estimate
           ? t.done.estimated(cardLabel(deck, item.final_estimate))
           : t.done.skipped}
       </div>
       {item.notes.map((note) => (
-        <p key={note.id} className="m-0 text-body text-ink-muted">
+        <p key={note.id} className="m-0 text-body text-muted">
           {note.content}
         </p>
       ))}
-      {allDone && <p className="m-0 text-body text-ink-muted">{t.done.allDone}</p>}
+      {allDone && <p className="m-0 text-body text-muted">{t.done.allDone}</p>}
       {allDone && isHost(state) && (
         <Button variant="accent" disabled={pending} onClick={() => void actions.closeRoom()}>
           {t.done.endSession}

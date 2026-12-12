@@ -76,7 +76,7 @@ export function RoomView({
           <Wordmark />
         </Link>
         <div className="flex min-w-0 items-center gap-2">
-          <span className="hidden min-w-0 truncate text-label font-normal text-ink-muted sm:block">
+          <span className="hidden min-w-0 truncate text-label font-normal text-muted sm:block">
             {state.room.title}
           </span>
           {!closed && (
@@ -94,8 +94,8 @@ export function RoomView({
         <Panel className="mb-6">
           <PanelSection className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <div className="text-heading">{t.hostLink.title}</div>
-              <p className="m-0 mt-0.5 text-caption text-ink-muted">{t.hostLink.body}</p>
+              <div className="text-card-title">{t.hostLink.title}</div>
+              <p className="m-0 mt-0.5 text-meta text-muted">{t.hostLink.body}</p>
             </div>
             <div className="flex shrink-0 gap-2">
               <Button
@@ -115,7 +115,7 @@ export function RoomView({
       {error && (
         <div
           role="alert"
-          className="mb-6 flex items-center justify-between gap-3 rounded-md bg-negative-tint px-4 py-3 text-label font-normal text-negative"
+          className="mb-6 flex items-center justify-between gap-3 rounded-md bg-problem-bg px-4 py-3 text-label font-normal text-problem"
         >
           <span>{error}</span>
           <Button variant="ghost" size="sm" onClick={actions.dismissError} aria-label="Dismiss">

@@ -19,7 +19,7 @@ export function QuestionList({
   emptyText: string;
 }) {
   if (analysis.questions.length === 0) {
-    return <p className="text-body text-ink-muted">{emptyText}</p>;
+    return <p className="text-body text-muted">{emptyText}</p>;
   }
 
   const valueOf = (voterId: string) => analysis.outliers.find((o) => o.voterId === voterId)?.value ?? "";
@@ -28,8 +28,8 @@ export function QuestionList({
   return (
     <ol className="m-0 list-none p-0">
       {analysis.questions.map((question, index) => (
-        <li key={question.id} className="flex items-start gap-3 py-3 [&+&]:border-t [&+&]:border-line">
-          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-brand-tint text-overline font-semibold text-brand-ink">
+        <li key={question.id} className="flex items-start gap-3 py-3 [&+&]:border-t [&+&]:border-line-soft">
+          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-violet-soft text-meta font-semibold text-violet-ink">
             {index + 1}
           </span>
           <span className="text-body">

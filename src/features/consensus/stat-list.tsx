@@ -14,7 +14,7 @@ export function StatList({ rows, headers }: { rows: StatRow[]; headers: [string,
   return (
     <table className="w-full border-collapse">
       <thead>
-        <tr className="text-label font-normal text-ink-muted">
+        <tr className="text-label font-normal text-muted">
           <th className="pb-3 text-left font-normal">{headers[0]}</th>
           <th className="pb-3 pl-6 text-right font-normal">{headers[1]}</th>
           {hasDelta && <th className="pb-3 pl-6 text-right font-normal">{headers[2]}</th>}
@@ -25,14 +25,14 @@ export function StatList({ rows, headers }: { rows: StatRow[]; headers: [string,
           <tr key={row.title}>
             <td className="py-3 align-middle">
               <div className="text-[16px] leading-[22px] font-medium">{row.title}</div>
-              {row.caption && <div className="mt-0.5 text-caption text-ink-muted">{row.caption}</div>}
+              {row.caption && <div className="mt-0.5 text-meta text-muted">{row.caption}</div>}
             </td>
             <td className="py-3 pl-6 text-right align-middle tabular-nums">{row.value}</td>
             {hasDelta && (
               <td
                 className={cx(
                   "py-3 pl-6 text-right align-middle font-medium tabular-nums",
-                  row.delta?.direction === "better" ? "text-positive" : "text-negative",
+                  row.delta?.direction === "better" ? "text-ok" : "text-problem",
                 )}
               >
                 {row.delta?.text}

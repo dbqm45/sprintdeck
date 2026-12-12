@@ -20,7 +20,7 @@ export function Tabs<T extends string>({
   className?: string;
 }) {
   return (
-    <div role="tablist" aria-label={label} className={cx("flex gap-8 border-b border-line px-6", className)}>
+    <div role="tablist" aria-label={label} className={cx("flex gap-8 border-b border-line-soft px-6", className)}>
       {items.map((item) => {
         const selected = item.value === value;
         return (
@@ -33,8 +33,8 @@ export function Tabs<T extends string>({
             className={cx(
               "relative pt-[18px] pb-4 text-[16px] leading-[22px] transition-colors",
               selected
-                ? "text-ink after:absolute after:inset-x-0 after:-bottom-px after:h-[3px] after:rounded-t-[3px] after:bg-brand"
-                : "text-ink-muted hover:text-ink",
+                ? "text-ink after:absolute after:inset-x-0 after:-bottom-px after:h-[3px] after:rounded-t-[3px] after:bg-violet"
+                : "text-muted hover:text-ink",
             )}
           >
             {item.label}
