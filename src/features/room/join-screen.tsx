@@ -44,7 +44,7 @@ export function JoinScreen({
         <Link href="/">
           <Wordmark />
         </Link>
-        <span className="text-label font-normal text-ink-muted">{t.noAccount}</span>
+        <span className="text-label font-normal text-muted">{t.noAccount}</span>
       </nav>
       <div className="grid flex-1 place-items-center py-6">
         <Panel className="w-full max-w-[440px]">
@@ -55,17 +55,17 @@ export function JoinScreen({
               {names.length > 0 && (
                 <div className="flex">
                   {names.slice(0, 3).map((n, i) => (
-                    <Avatar key={`${n}-${i}`} name={n} className="-ml-2 border-2 border-surface first:ml-0" />
+                    <Avatar key={`${n}-${i}`} name={n} className="-ml-2 border-2 border-card first:ml-0" />
                   ))}
                   {preview.participant_count > 3 && (
-                    <Avatar label={`+${preview.participant_count - 3}`} className="-ml-2 border-2 border-surface" />
+                    <Avatar label={`+${preview.participant_count - 3}`} className="-ml-2 border-2 border-card" />
                   )}
                 </div>
               )}
-              <span className="text-label font-normal text-ink-muted">{t.here(names, preview.participant_count)}</span>
+              <span className="text-label font-normal text-muted">{t.here(names, preview.participant_count)}</span>
             </div>
             {current && (
-              <div className="mt-4 flex items-center gap-2 rounded-md bg-surface-muted px-3 py-2.5 text-label font-normal">
+              <div className="mt-4 flex items-center gap-2 rounded-md bg-frame px-3 py-2.5 text-label font-normal">
                 {current.round_status && (
                   <Badge tone={current.round_status === "voting" ? "positive" : "muted"} size="sm">
                     {current.round_status === "voting" ? t.voting : t.revealed}
@@ -99,7 +99,7 @@ export function JoinScreen({
                     { value: "observer", label: t.observer },
                   ]}
                 />
-                <p className="m-0 text-caption text-ink-muted">{t.observerHint}</p>
+                <p className="m-0 text-meta text-muted">{t.observerHint}</p>
               </div>
               <Button type="submit" variant="accent" block disabled={pending || !name.trim()}>
                 {pending ? t.joining : t.submit}
@@ -108,7 +108,7 @@ export function JoinScreen({
           </PanelSection>
         </Panel>
       </div>
-      <p className="m-0 pb-6 text-center text-caption text-ink-muted">{t.retention}</p>
+      <p className="m-0 pb-6 text-center text-meta text-muted">{t.retention}</p>
     </main>
   );
 }

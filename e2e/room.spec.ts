@@ -1,4 +1,4 @@
-import { addItem, card, createRoom, expect, joinRoom, person, test, view } from "./helpers";
+import { addItem, card, createRoom, expect, joinRoom, person, suggestion, test, view } from "./helpers";
 
 test("a full session: create, join, vote with hidden cards, reveal, re-vote, confirm, summary", async ({
   browser,
@@ -123,7 +123,7 @@ test("a Risk room: levels on the cards, risk questions, high-risk count in the s
   await host.getByRole("button", { name: "Reveal cards" }).click();
 
   // Median between High and Very high rounds up.
-  await expect(voter.locator(".text-kpi")).toHaveText("Very high");
+  await expect(suggestion(voter)).toHaveText("Very high");
   await expect(view(voter).getByText("This looks risky to ship as specified")).toBeVisible();
   await voter.getByRole("tab", { name: /Questions/ }).click();
   await expect(view(voter).getByText("Can we make it safer to ship — smaller steps, a feature flag, a way back?")).toBeVisible();

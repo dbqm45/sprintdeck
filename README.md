@@ -76,7 +76,8 @@ Lokalnie:
 
 - `src/lib/consensus` — Consensus Engine: statystyki, klasyfikacja rozbieżności, dobór pytań (czysty TS, bez zależności).
 - `src/lib/deck.ts` — definicja talii.
-- `src/app/globals.css` — tokeny design systemu (kolory jasny/ciemny, typografia, promienie, cienie) jako motyw Tailwind; domyślna paleta Tailwind jest wyłączona.
+- `src/app/globals.css` — wygląd suity jako motyw Tailwind: kolory i skala tekstu tylko z tokenów, domyślna paleta Tailwind wyłączona, Inter, tylko tryb jasny (sekcja „Wygląd suity”).
+- `src/design/` — przypięta kopia `design/` z dbqm45/di-contract; nie edytuj jej tutaj.
 - `src/components/ui` — komponenty bazowe: Button, Panel, Chip/Tag, Badge, Tabs, TextField, SegmentedControl, PokerCard, Wordmark.
 - `src/features/consensus` — widoki wyniku Consensus Engine: wykres rozkładu głosów, statystyki, pytania, plakietka stanu.
 - `src/messages/en.ts` — wszystkie teksty interfejsu (EN).
@@ -85,6 +86,22 @@ Lokalnie:
 - `supabase/migrations` — backend pokoi: tabele, RLS (tylko odczyt dla członków pokoju), funkcje RPC dla wszystkich zapisów, zdarzenia realtime na kanale `room:<id>`, retencja 90 dni (`pg_cron`).
 - `supabase/tests` — testy pgTAP.
 - `src/lib/supabase` — klient przeglądarki (sesja anonimowa), wygenerowane typy bazy i typy odpowiedzi RPC.
+
+## Wygląd suity
+
+Sprintdeck jest poza suitą, ale ma jej wygląd (krok K1 planu `docs/plan-redesign-suity.md` w dbqm45/pdi). `src/design/`
+to kopia `design/` z dbqm45/di-contract z commita w `scripts/design-pin.json`: tokeny, wspólne klasy `dis-*`, czcionka
+Inter, znak Sprintdecka i ikony pięciu stanów. Kopii nie edytuje się ręcznie:
+
+- `node scripts/sync-design.mjs sync` kopiuje pliki z przypiętego commita (aktualizacja: zmień `commit`, uruchom
+  `sync`, testy, PR);
+- `node scripts/sync-design.mjs check` porównuje kopię bajt po bajcie (robi to CI).
+
+`src/app/globals.css` importuje `tokens.css` i `components.css` i nazywa w `@theme` tylko tokeny: kolory (`bg-card`,
+`text-muted`, `border-line`, `text-problem` …) i skalę tekstu (`text-display`, `text-page-title`, `text-body`,
+`text-meta` …). Koloru nie wpisuje się wprost, trybu ciemnego nie ma. Pomarańcz jest tylko w znaku: główny przycisk
+jest czarny (`bg-ink text-card`), a zaznaczenie i ustalenia Consensus Engine fioletowe (`violet-soft`/`violet-ink`).
+Pilnuje tego `src/lib/look.test.ts`.
 
 ## Przed publicznym linkiem: ochrona przed nadużyciami
 

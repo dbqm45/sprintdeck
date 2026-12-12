@@ -68,7 +68,7 @@ export function Simulator() {
           <div className="flex flex-col gap-1.5">
             <span className="text-label">{t.deck}</span>
             <SegmentedControl label={t.deck} options={DECK_OPTIONS} value={deckId} onChange={changeDeck} />
-            <p className="m-0 text-caption text-ink-muted">{t.deckHint[deckId]}</p>
+            <p className="m-0 text-meta text-muted">{t.deckHint[deckId]}</p>
           </div>
 
           <TextArea
@@ -111,7 +111,7 @@ export function Simulator() {
       <section aria-live="polite">
         {parsed.votes.length === 0 ? (
           <Panel>
-            <PanelSection className="text-body text-ink-muted">{t.empty}</PanelSection>
+            <PanelSection className="text-body text-muted">{t.empty}</PanelSection>
           </Panel>
         ) : (
           <AnalysisPanel analysis={analysis} deck={deck} names={parsed.names} />
@@ -145,14 +145,14 @@ function AnalysisPanel({
         <div className="mt-1 flex items-baseline gap-2">
           {recommendation ? (
             <>
-              <span className="text-kpi tabular-nums">{label(recommendation.card)}</span>
-              <span className="text-body text-ink-muted">{t.suggested} ·</span>
-              <span className="text-body text-ink-muted tabular-nums">
+              <span className="text-page-title tabular-nums">{label(recommendation.card)}</span>
+              <span className="text-body text-muted">{t.suggested} ·</span>
+              <span className="text-body text-muted tabular-nums">
                 {counts.numeric}/{counts.total} {c.stats.votes.toLowerCase()}
               </span>
             </>
           ) : (
-            <span className="text-title text-ink-muted">{t.noSuggestion}</span>
+            <span className="text-page-title text-muted">{t.noSuggestion}</span>
           )}
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -162,7 +162,7 @@ function AnalysisPanel({
             {counts.numeric > 1 && ` · ${c.stats.steps(analysis.spreadSteps)}`}
           </Tag>
           {analysis.flags.map((flag) => (
-            <Tag key={flag} tone="brand" size="sm">
+            <Tag key={flag} tone="accent" size="sm">
               {c.flags[flag]}
             </Tag>
           ))}

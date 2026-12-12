@@ -86,6 +86,12 @@ export function view(page: Page) {
   return page.getByRole("main");
 }
 
+/** The card the Consensus Engine suggests after the reveal: the value just before "suggested ·", found by its words
+ * rather than by a style class. */
+export function suggestion(page: Page) {
+  return view(page).getByText("suggested ·", { exact: true }).locator("xpath=preceding-sibling::span[1]");
+}
+
 /** Clicks a card in the voting hand (or the estimate picker) by its label. */
 export function card(page: Page, label: string) {
   return page.getByRole("button", { name: label, exact: true });

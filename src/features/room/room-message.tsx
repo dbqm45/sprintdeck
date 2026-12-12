@@ -26,8 +26,8 @@ export function RoomMessage({
       <div className="grid flex-1 place-items-center py-10">
         <Panel className="w-full max-w-[440px]">
           <PanelSection className="flex flex-col gap-3 p-8" aria-live="polite">
-            {title && <h1 className="m-0 text-title">{title}</h1>}
-            <p className="m-0 text-body text-ink-muted">{text}</p>
+            {title && <h1 className="m-0 text-page-title">{title}</h1>}
+            <p className="m-0 text-body text-muted">{text}</p>
             {children}
             {action && (
               <Link href={action.href} className={buttonClasses({ variant: "outline", className: "mt-2 self-start" })}>

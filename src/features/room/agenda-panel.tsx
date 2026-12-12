@@ -48,7 +48,7 @@ export function AgendaPanel({
                 <span
                   className={cx(
                     "w-5 shrink-0 tabular-nums",
-                    isCurrent ? "font-semibold text-brand-ink" : "text-ink-muted",
+                    isCurrent ? "font-semibold text-violet-ink" : "text-muted",
                   )}
                 >
                   {index + 1}
@@ -56,14 +56,14 @@ export function AgendaPanel({
                 <span
                   className={cx(
                     "min-w-0 flex-1 truncate text-left",
-                    isCurrent ? "font-medium text-ink" : item.status === "pending" ? "text-ink" : "text-ink-muted",
+                    isCurrent ? "font-medium text-ink" : item.status === "pending" ? "text-ink" : "text-muted",
                     item.status === "skipped" && "line-through",
                   )}
                 >
                   {item.title}
                 </span>
                 {item.status === "estimated" && item.final_estimate && (
-                  <span className="grid h-8 min-w-6 place-items-center rounded-[6px] border border-line-strong px-1 text-caption font-semibold">
+                  <span className="grid h-8 min-w-6 place-items-center rounded-[6px] border border-line px-1 text-meta font-semibold">
                     {cardLabel(deck, item.final_estimate)}
                   </span>
                 )}
@@ -76,14 +76,14 @@ export function AgendaPanel({
             );
             const rowClasses = cx(
               "flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-label font-normal",
-              isCurrent && "bg-brand-tint",
+              isCurrent && "bg-violet-soft",
             );
             return (
               <li key={item.id} aria-current={isCurrent ? "step" : undefined}>
                 {canSelect ? (
                   <button
                     type="button"
-                    className={cx(rowClasses, "transition-colors hover:bg-surface-muted")}
+                    className={cx(rowClasses, "transition-colors hover:bg-frame")}
                     onClick={() => void actions.setCurrentItem(item.id)}
                     aria-label={t.setCurrent(item.title)}
                   >
@@ -109,7 +109,7 @@ export function AgendaPanel({
               onChange={(event) => setTitle(event.target.value)}
               placeholder={t.addPlaceholder}
               maxLength={200}
-              className="h-10 min-w-0 flex-1 rounded-md border border-line-strong bg-surface px-3 text-body text-ink outline-none placeholder:text-ink-faint focus:border-focus focus:shadow-[0_0_0_3px_var(--brand-tint)] focus-visible:outline-none"
+              className="h-10 min-w-0 flex-1 rounded-md border border-line bg-card px-3 text-body text-ink outline-none placeholder:text-muted focus:border-focus focus:shadow-[0_0_0_3px_var(--violet-soft)] focus-visible:outline-none"
             />
             <Button type="submit" variant="outline" disabled={pending || !title.trim()}>
               {t.add}

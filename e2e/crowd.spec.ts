@@ -1,4 +1,4 @@
-import { addItem, card, createRoom, expect, joinRoom, person, test, view } from "./helpers";
+import { addItem, card, createRoom, expect, joinRoom, person, suggestion, test, view } from "./helpers";
 
 // A full refinement: the host, eight voters and an observer, all at once.
 const VOTERS: [name: string, vote: string][] = [
@@ -50,7 +50,7 @@ test("ten people in one room: everyone joins, votes at once and sees the same re
   await test.step("everyone sees the same result after the reveal", async () => {
     await host.getByRole("button", { name: "Reveal cards" }).click();
     for (const page of everyone) {
-      await expect(view(page).locator(".text-kpi")).toHaveText("5");
+      await expect(suggestion(page)).toHaveText("5");
       await expect(view(page).getByText(/^Outlying votes/)).toBeVisible();
     }
     await view(observer).getByRole("tab", { name: /Questions/ }).click();

@@ -39,15 +39,15 @@ export default function Home() {
 
       <div className="grid items-center gap-10 py-10 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-14 lg:py-14">
         <div className="flex flex-col gap-6">
-          <Tag tone="brand" size="sm" className="self-start">
+          <Tag tone="accent" size="sm" className="self-start">
             {t.overline}
           </Tag>
-          <h1 className="m-0 text-[36px]/[40px] font-semibold tracking-[-0.03em] sm:text-hero">
+          <h1 className="m-0 text-[36px]/[40px] font-semibold tracking-[-0.03em] sm:text-display">
             {t.hero[0]}
             <br />
             {t.hero[1]}
           </h1>
-          <p className="m-0 max-w-[460px] text-lead text-ink-muted">{t.lead}</p>
+          <p className="m-0 max-w-[460px] text-lead text-muted">{t.lead}</p>
 
           <Panel className="max-w-[420px]">
             <PanelSection className="p-5">
@@ -56,7 +56,7 @@ export default function Home() {
                 <ConsensusBadge state={analysis.state} size="sm" />
               </div>
               <VoteDistribution analysis={analysis} deck={FIBONACCI_DECK} height={96} compact />
-              <div className="mt-2 border-t border-line">
+              <div className="mt-2 border-t border-line-soft">
                 <QuestionList analysis={firstQuestion} deck={FIBONACCI_DECK} names={preview.names} emptyText="" />
               </div>
             </PanelSection>
@@ -75,9 +75,9 @@ export default function Home() {
           <li key={step.title}>
             <Panel className="h-full">
               <PanelSection>
-                <div className="text-caption font-semibold text-brand-ink">{String(index + 1).padStart(2, "0")}</div>
+                <div className="text-meta font-semibold text-muted">{String(index + 1).padStart(2, "0")}</div>
                 <h3 className="m-0 mt-2 text-[16px] leading-[22px] font-medium">{step.title}</h3>
-                <p className="m-0 mt-1 text-label font-normal text-ink-muted">{step.body}</p>
+                <p className="m-0 mt-1 text-label font-normal text-muted">{step.body}</p>
               </PanelSection>
             </Panel>
           </li>

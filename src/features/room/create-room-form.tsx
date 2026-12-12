@@ -99,8 +99,8 @@ export function CreateRoomForm() {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h2 className="m-0 text-title">{t.title}</h2>
-        <p className="m-0 mt-1 text-body text-ink-muted">{t.body}</p>
+        <h2 className="m-0 text-page-title">{t.title}</h2>
+        <p className="m-0 mt-1 text-body text-muted">{t.body}</p>
       </div>
       <form onSubmit={(event) => void create(event)} className="flex flex-col gap-5">
         <TextField
@@ -123,11 +123,11 @@ export function CreateRoomForm() {
         <div className="flex flex-col gap-1.5">
           <span className="text-label">{t.deck}</span>
           <SegmentedControl label={t.deck} options={DECK_OPTIONS} value={deck} onChange={setDeck} />
-          <p className="m-0 text-caption text-ink-muted">{en.simulator.deckHint[deck]}</p>
+          <p className="m-0 text-meta text-muted">{en.simulator.deckHint[deck]}</p>
         </div>
         {needsCheck && <HumanCheck key={checkKey} onToken={setCaptchaToken} />}
         {error && (
-          <p role="alert" className="m-0 text-caption text-negative">
+          <p role="alert" className="m-0 text-meta text-problem">
             {error}
           </p>
         )}
@@ -140,7 +140,7 @@ export function CreateRoomForm() {
           {pending ? t.creating : t.create}
         </Button>
       </form>
-      <div className="flex items-center gap-3 text-caption text-ink-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
+      <div className="flex items-center gap-3 text-meta text-muted before:h-px before:flex-1 before:bg-line-soft after:h-px after:flex-1 after:bg-line-soft">
         {t.or}
       </div>
       <form onSubmit={join} className="flex items-start gap-2">

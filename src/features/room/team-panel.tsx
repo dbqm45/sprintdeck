@@ -62,19 +62,19 @@ export function TeamPanel({
               <>
                 {participant.display_name}
                 {tags.length > 0 && (
-                  <span className="text-caption font-normal text-ink-muted"> · {tags.join(", ")}</span>
+                  <span className="text-meta font-normal text-muted"> · {tags.join(", ")}</span>
                 )}
               </>
             );
             return (
-              <li key={participant.id} className="py-2.5 [&+&]:border-t [&+&]:border-line">
+              <li key={participant.id} className="py-2.5 [&+&]:border-t [&+&]:border-line-soft">
                 <div className="flex items-center gap-3">
                   <span className="relative">
                     <Avatar name={participant.display_name} />
                     <span
                       className={cx(
-                        "absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-surface",
-                        isOnline ? "bg-positive" : "bg-ink-faint",
+                        "absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-card",
+                        isOnline ? "bg-ok" : "bg-muted",
                       )}
                     />
                     <span className="sr-only">{isOnline ? t.online : t.offline}</span>
@@ -85,10 +85,10 @@ export function TeamPanel({
                       aria-expanded={open}
                       aria-controls={`manage-${participant.id}`}
                       onClick={() => toggle(participant.id)}
-                      className="min-w-0 flex-1 truncate rounded-sm text-left text-[15px] leading-5 font-medium hover:text-brand-ink"
+                      className="min-w-0 flex-1 truncate rounded-sm text-left text-[15px] leading-5 font-medium hover:text-violet-ink"
                     >
                       {name}
-                      <Chevron className={cx("ml-1.5 inline text-ink-muted transition-transform", open && "rotate-180")} />
+                      <Chevron className={cx("ml-1.5 inline text-muted transition-transform", open && "rotate-180")} />
                       <span className="sr-only"> — {t.manage}</span>
                     </button>
                   ) : (
@@ -102,13 +102,13 @@ export function TeamPanel({
                         "grid h-[38px] min-w-7 place-items-center rounded-[6px] px-1.5 text-label font-semibold tabular-nums",
                         round.status === "voting"
                           ? vote
-                            ? "bg-ink text-surface"
-                            : "bg-surface-muted text-ink-faint"
+                            ? "bg-ink text-card"
+                            : "bg-frame text-muted"
                           : !vote?.value
-                            ? "bg-surface-muted text-ink-faint"
+                            ? "bg-frame text-muted"
                             : vote.value === hot
-                              ? "bg-brand-strong text-on-brand"
-                              : "border border-line-strong bg-surface text-ink",
+                              ? "bg-ink text-card"
+                              : "border border-line bg-card text-ink",
                       )}
                     >
                       {round.status === "voting" ? (vote ? "✓" : "–") : vote?.value ? cardLabel(deck, vote.value) : "–"}
@@ -119,7 +119,7 @@ export function TeamPanel({
                   <div id={`manage-${participant.id}`} className="mt-2.5 flex flex-wrap items-center gap-2 pl-11">
                     {confirming ? (
                       <>
-                        <p className="m-0 w-full text-caption text-ink-muted">{t.confirmHost(participant.display_name)}</p>
+                        <p className="m-0 w-full text-meta text-muted">{t.confirmHost(participant.display_name)}</p>
                         <Button size="sm" variant="accent" onClick={() => void apply(participant, "host")}>
                           {t.handOver}
                         </Button>

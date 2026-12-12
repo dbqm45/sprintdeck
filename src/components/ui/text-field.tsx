@@ -7,7 +7,7 @@ interface FieldProps {
   label: string;
   hint?: string;
   error?: string;
-  /** Geist Mono — room codes, links, vote input. */
+  /** The suite's mono font — room codes, links, vote input. */
   mono?: boolean;
   /** Keep the label for screen readers only (when a button next to the field says it). */
   hideLabel?: boolean;
@@ -15,10 +15,10 @@ interface FieldProps {
 
 const inputClasses = (error: boolean, mono: boolean | undefined) =>
   cx(
-    "w-full rounded-md border bg-surface px-3.5 text-body text-ink outline-none transition-[border-color,box-shadow]",
-    "placeholder:text-ink-faint focus:border-focus focus:shadow-[0_0_0_3px_var(--brand-tint)] focus-visible:outline-none",
-    error ? "border-negative" : "border-line-strong",
-    mono && "font-mono text-caption tracking-[0.02em]",
+    "w-full rounded-md border bg-card px-3.5 text-body text-ink outline-none transition-[border-color,box-shadow]",
+    "placeholder:text-muted focus:border-focus focus:shadow-[0_0_0_3px_var(--violet-soft)] focus-visible:outline-none",
+    error ? "border-problem" : "border-line",
+    mono && "font-mono text-meta tracking-[0.02em]",
   );
 
 function FieldShell({
@@ -36,12 +36,12 @@ function FieldShell({
       </label>
       {children}
       {error ? (
-        <p id={`${id}-msg`} role="alert" className="text-caption text-negative">
+        <p id={`${id}-msg`} role="alert" className="text-meta text-problem">
           {error}
         </p>
       ) : (
         hint && (
-          <p id={`${id}-msg`} className="text-caption text-ink-muted">
+          <p id={`${id}-msg`} className="text-meta text-muted">
             {hint}
           </p>
         )
