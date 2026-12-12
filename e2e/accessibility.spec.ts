@@ -10,12 +10,18 @@ import { addItem, card, createRoom, expect, joinRoom, person, test, view, violat
 const PHONE = { width: 390, height: 844 };
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
-/** Starts watching a page for policy violations and script errors; returns the error list. */
+/**
+ * Starts watching a page for policy violations and script errors; returns the error list. A refusal from Supabase's
+ * API is the app's to handle (a visitor who has not joined yet gets a 403 and sees the join screen), so the browser's
+ * "Failed to load resource" line for it is not an error here; any other failed load is.
+ */
 async function watch(page: Page) {
   await watchViolations(page);
   const errors: string[] = [];
   page.on("console", (message) => {
-    if (message.type() === "error") errors.push(message.text());
+    if (message.type() !== "error") return;
+    const handled = message.text().startsWith("Failed to load resource") && /\/(rest|auth)\/v1\//.test(message.location().url);
+    if (!handled) errors.push(`${message.text()} ${message.location().url}`);
   });
   page.on("pageerror", (error) => errors.push(error.message));
   return errors;
@@ -63,7 +69,8 @@ for (const [size, viewport] of [
     }
 
     await page.goto("/auth/suite/done#error=not-member");
-    await expect(page.getByRole("alert")).toContainText("not a member");
+    // Next.js keeps an empty route announcer with role="alert" outside <main>.
+    await expect(view(page).getByRole("alert")).toContainText("not a member");
     await expect(page.getByRole("link", { name: "Try again" })).toBeVisible();
     await check(page, errors, `${size} suite sign-in refused`, testInfo);
 
