@@ -5,7 +5,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 // The suite's look (K1 of the suite redesign): colours only from the pinned tokens (src/design/tokens.css, a copy of
-// dbqm45/di-contract design/), Inter served by the app itself, light only, no orange outside SprintDeck's mark.
+// dbqm45/di-contract design/), Inter served by the app itself, light only, no orange outside SprintDeck's mark; K2:
+// type sizes only from the tokens, states only as the suite's StatusPill.
 
 const SRC = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (path: string) => readFileSync(join(SRC, path), "utf8");
@@ -49,6 +50,15 @@ describe("the suite's look", () => {
       expect(text, file).not.toMatch(oldSizes);
       expect(text, file).not.toMatch(/next\/font\/google|geist/i);
       expect(text, file).not.toMatch(/#[0-9a-f]{6}\b|rgba?\(/i);
+    }
+  });
+
+  it("LOOK-04: every text size is a token, and states are the suite's StatusPill, not the old Badge", () => {
+    // Tailwind's own sizes (text-sm, text-xl …) and arbitrary ones (text-[15px]) are not the suite's type scale.
+    const sizes = /(?<![\w-])text-(xs|sm|base|lg|[2-9]?xl|\[\d[^\]]*\])(?![\w-])/;
+    for (const { file, text } of sources) {
+      expect(text, file).not.toMatch(sizes);
+      expect(text, file).not.toMatch(/components\/ui\/badge|<Badge\b/);
     }
   });
 });

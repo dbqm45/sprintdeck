@@ -1,19 +1,16 @@
 import type { ConsensusState } from "@/lib/consensus";
-import { Badge, type BadgeTone } from "@/components/ui/badge";
+import { StatusPill, type PillState } from "@/components/ui/status-pill";
 import { en } from "@/messages/en";
 
-const TONE: Record<ConsensusState, BadgeTone> = {
-  A_consensus: "positive",
-  B_moderate: "warning",
-  C_high: "negative",
-  D_insufficient: "muted",
+/** The verdict as one of the suite's states: agreement is done, a moderate spread waits for a talk, a wide one is a problem. */
+export const CONSENSUS_PILL: Record<ConsensusState, PillState> = {
+  A_consensus: "ok",
+  B_moderate: "waiting",
+  C_high: "problem",
+  D_insufficient: "neutral",
 };
 
 /** The Consensus Engine's verdict for a round. */
-export function ConsensusBadge({ state, size }: { state: ConsensusState; size?: "md" | "sm" | "xs" }) {
-  return (
-    <Badge tone={TONE[state]} size={size}>
-      {en.consensus.states[state]}
-    </Badge>
-  );
+export function ConsensusBadge({ state }: { state: ConsensusState }) {
+  return <StatusPill state={CONSENSUS_PILL[state]}>{en.consensus.states[state]}</StatusPill>;
 }

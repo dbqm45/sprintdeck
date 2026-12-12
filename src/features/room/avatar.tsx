@@ -1,4 +1,5 @@
 import { cx } from "@/lib/cx";
+import type { AvatarTone } from "./derive";
 
 /** Initials in a circle, e.g. "AN" for Anna. */
 export function initials(name: string): string {
@@ -7,15 +8,20 @@ export function initials(name: string): string {
   return letters.toUpperCase();
 }
 
-export function Avatar({ name, label, className }: { name?: string; label?: string; className?: string }) {
+/** The suite's avatar (`dis-avatar`): people only, in one of its four colours, yours in ink. Decorative. */
+export function Avatar({
+  name,
+  label,
+  tone,
+  className,
+}: {
+  name?: string;
+  label?: string;
+  tone?: AvatarTone;
+  className?: string;
+}) {
   return (
-    <span
-      aria-hidden="true"
-      className={cx(
-        "grid size-8 shrink-0 place-items-center rounded-full bg-frame text-meta font-semibold text-ink",
-        className,
-      )}
-    >
+    <span aria-hidden="true" className={cx("dis-avatar", tone !== undefined && `dis-avatar--${tone}`, className)}>
       {label ?? initials(name ?? "")}
     </span>
   );

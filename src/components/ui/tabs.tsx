@@ -31,7 +31,7 @@ export function Tabs<T extends string>({
             aria-selected={selected}
             onClick={() => onChange(item.value)}
             className={cx(
-              "relative pt-[18px] pb-4 text-[16px] leading-[22px] transition-colors",
+              "relative pt-[18px] pb-4 text-lead transition-colors",
               selected
                 ? "text-ink after:absolute after:inset-x-0 after:-bottom-px after:h-[3px] after:rounded-t-[3px] after:bg-violet"
                 : "text-muted hover:text-ink",

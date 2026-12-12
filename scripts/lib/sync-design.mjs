@@ -7,8 +7,8 @@ import { dirname, join, relative, sep } from "node:path";
 export const MARKS = ["sprintdeck"];
 // The Inter fonts the tokens name (--font-sans), served by the app itself: the CSP allows no font host.
 export const FONTS = ["fonts/OFL.txt", "fonts/inter-latin.woff2", "fonts/inter-latin-ext.woff2"];
-// The five state icons a dis-pill carries.
-export const ICONS = ["ok", "progress", "waiting", "problem", "neutral"];
+// The five state icons a dis-pill carries, and the menu button that folds the sidebar on a phone.
+export const ICONS = ["ok", "progress", "waiting", "problem", "neutral", "menu"];
 export const FILES = [
   "tokens.css",
   "components.css",

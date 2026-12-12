@@ -51,6 +51,9 @@
   --color-ok: var(--ok);
   --color-ok-bg: var(--ok-bg);
   --color-ok-line: var(--ok-line);
+  --color-progress: var(--progress);
+  --color-progress-bg: var(--progress-bg);
+  --color-progress-line: var(--progress-line);
   --color-waiting: var(--waiting);
   --color-waiting-bg: var(--waiting-bg);
   --color-waiting-line: var(--waiting-line);

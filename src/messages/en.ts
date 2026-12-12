@@ -23,6 +23,15 @@ export const en = {
     name: "Sprintdeck",
     tagline: "Don't just collect votes. Help your team reach a shared decision.",
   },
+  shell: {
+    code: "Planning Poker",
+    menu: "Menu",
+    rooms: "Rooms",
+    newRoom: "New room",
+    practice: "Practice",
+    simulator: "Simulator",
+    room: "Room",
+  },
   consensus: {
     states: {
       A_consensus: "Full consensus",
@@ -162,6 +171,18 @@ export const en = {
       noAccount: "No account needed",
       retention: "Rooms are deleted after 90 days without activity. Data stays in the EU.",
     },
+    live: "Live",
+    closed: "Closed",
+    people: (n: number) => `${n} ${n === 1 ? "person" : "people"} in the room`,
+    facilitatedBy: (name: string) => `facilitated by ${name}`,
+    deck: (name: string) => `${name} deck`,
+    session: {
+      title: "Session",
+      points: (points: string) => `${points} ${points === "1" ? "point" : "points"} so far`,
+      risky: (n: number) => `${n} ${n === 1 ? "item" : "items"} rated high risk`,
+      progress: (estimated: number, total: number, skipped: number) =>
+        `${estimated} of ${total} estimated${skipped ? ` · ${skipped} skipped` : ""}`,
+    },
     nav: {
       invite: "Copy link",
       copied: "Link copied",
@@ -187,6 +208,7 @@ export const en = {
       start: "Start voting",
     },
     voting: {
+      title: "Votes",
       progress: (voted: number, total: number) => `${voted} of ${total}`,
       voted: "voted",
       waitingFor: (names: string[]) => `Waiting for ${names.join(", ")}`,
@@ -199,6 +221,7 @@ export const en = {
       seatLabel: (name: string, voted: boolean) => `${name}: ${voted ? "voted" : "not voted yet"}`,
     },
     revealed: {
+      title: "Result",
       suggested: "suggested",
       votes: (n: number, total: number) => `${n}/${total} votes`,
       statistics: "Statistics",
@@ -238,15 +261,19 @@ export const en = {
       cancel: "Cancel",
     },
     agenda: {
-      title: (done: number, total: number) => `Agenda · ${done} of ${total} done`,
+      queue: "Queue",
+      title: (done: number, total: number) => `${done} of ${total} done`,
+      votingNow: "voting now",
       add: "Add",
       addLabel: "New item",
       addPlaceholder: "Add an item to estimate",
       current: "Current",
-      setCurrent: (title: string) => `Make “${title}” the current item`,
+      // Read after the row's own words (its number, title and estimate), so the button's name starts with what it shows.
+      makeCurrent: "— make it the current item",
     },
     summary: {
-      eyebrow: (date: string) => `Session summary · ${date}`,
+      title: "Session summary",
+      tableLabel: "Items and their estimates",
       copyMarkdown: "Copy as Markdown",
       copied: "Copied",
       downloadCsv: "Download CSV",
@@ -297,7 +324,9 @@ export const en = {
   },
   suite: {
     signIn: "Sign in with the suite",
+    title: "Signing in to Sprintdeck",
     signingIn: "Signing you in…",
+    tryAgain: "Try again",
     refused: {
       "not-member": "Your suite account is not a member of the organization that uses this Sprintdeck.",
       "no-role": "Your suite account has no role in Sprintdeck. Ask your administrator for the role member.",
@@ -334,7 +363,6 @@ export const en = {
     examples: "Examples",
     addCard: "Add a card",
     clear: "Clear",
-    back: "Back to start",
     analysis: "Analysis",
     suggested: "suggested",
     noSuggestion: "No suggestion yet",

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Eyebrow, Panel } from "@/components/ui/panel";
+import { Panel } from "@/components/ui/panel";
 import type { RoomState } from "@/lib/supabase/rooms";
 import { ConsensusBadge } from "@/features/consensus/consensus-badge";
 import { cardLabel, formatPoints } from "@/features/consensus/format";
@@ -38,9 +38,9 @@ function Tile({ label, value, of, sub }: { label: string; value: string; of?: st
   return (
     <div className="p-6 [&+&]:border-t [&+&]:border-line-soft sm:[&+&]:border-t-0 sm:[&+&]:border-l">
       <div className="text-label font-normal text-muted">{label}</div>
-      <div className="mt-1.5 text-[30px] leading-9 font-semibold tracking-[-0.02em] tabular-nums">
+      <div className="mt-1.5 text-page-title tabular-nums">
         {value}
-        {of && <span className="text-[20px] font-medium text-muted">{of}</span>}
+        {of && <span className="text-card-title font-medium text-muted">{of}</span>}
       </div>
       {sub && <div className="mt-0.5 text-meta text-muted">{sub}</div>}
     </div>
@@ -66,8 +66,8 @@ export function SummaryView({ state }: { state: RoomState }) {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <Eyebrow className="text-label font-normal">{t.eyebrow(date)}</Eyebrow>
-          <h1 className="m-0 mt-1.5 text-[32px] leading-[38px] font-semibold tracking-[-0.02em]">{state.room.title}</h1>
+          <h2 className="m-0 text-section-title">{t.title}</h2>
+          <p className="m-0 mt-1 text-label font-normal text-muted">{date}</p>
           {state.room.status === "closed" && <p className="m-0 mt-1 text-label font-normal text-muted">{t.closed}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
@@ -118,7 +118,7 @@ export function SummaryView({ state }: { state: RoomState }) {
         <Tile label={t.roundsPerItem} value={summary.roundsPerItem.toFixed(1)} />
       </Panel>
 
-      <Panel className="overflow-x-auto">
+      <Panel className="overflow-x-auto" tabIndex={0} role="region" aria-label={t.tableLabel}>
         <table className="w-full border-collapse text-label font-normal">
           <thead>
             <tr className="text-muted">
@@ -134,7 +134,7 @@ export function SummaryView({ state }: { state: RoomState }) {
               <tr key={item.id} className="[&+&>td]:border-t [&+&>td]:border-line-soft">
                 <td className="py-3.5 pr-3 pl-6 align-middle text-muted tabular-nums">{index + 1}</td>
                 <td className="p-3 align-middle">
-                  <div className="text-[15px] font-medium">{item.title}</div>
+                  <div className="text-body font-medium">{item.title}</div>
                   {item.notes.map((note) => (
                     <div key={note.id} className="mt-0.5 text-meta text-muted">
                       {note.content}
@@ -145,7 +145,7 @@ export function SummaryView({ state }: { state: RoomState }) {
                   <span
                     className={
                       item.final_estimate
-                        ? "inline-grid h-11 min-w-[34px] place-items-center rounded-sm border border-line bg-card px-1.5 text-[15px] font-semibold"
+                        ? "inline-grid h-11 min-w-[34px] place-items-center rounded-sm border border-line bg-card px-1.5 text-body font-semibold"
                         : "inline-grid h-11 min-w-[34px] place-items-center rounded-sm border border-dashed border-line text-muted"
                     }
                   >
@@ -154,7 +154,7 @@ export function SummaryView({ state }: { state: RoomState }) {
                 </td>
                 <td className="p-3 align-middle tabular-nums">{rounds}</td>
                 <td className="py-3 pr-6 pl-3 align-middle">
-                  {analysis ? <ConsensusBadge state={analysis.state} size="sm" /> : <span className="text-muted">{t.none}</span>}
+                  {analysis ? <ConsensusBadge state={analysis.state} /> : <span className="text-muted">{t.none}</span>}
                 </td>
               </tr>
             ))}

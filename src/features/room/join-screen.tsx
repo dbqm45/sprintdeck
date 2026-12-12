@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Eyebrow, Panel, PanelSection } from "@/components/ui/panel";
+import { StatusPill } from "@/components/ui/status-pill";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { TextField } from "@/components/ui/text-field";
 import { Wordmark } from "@/components/ui/wordmark";
@@ -50,7 +50,7 @@ export function JoinScreen({
         <Panel className="w-full max-w-[440px]">
           <PanelSection className="px-8 pt-8 pb-6">
             <Eyebrow className="text-label font-normal">{t.invitedTo}</Eyebrow>
-            <h1 className="m-0 mt-1 text-[24px] leading-[30px] font-semibold tracking-[-0.01em]">{preview.title}</h1>
+            <h1 className="m-0 mt-1 text-section-title [overflow-wrap:anywhere]">{preview.title}</h1>
             <div className="mt-4 flex items-center gap-3">
               {names.length > 0 && (
                 <div className="flex">
@@ -67,9 +67,9 @@ export function JoinScreen({
             {current && (
               <div className="mt-4 flex items-center gap-2 rounded-md bg-frame px-3 py-2.5 text-label font-normal">
                 {current.round_status && (
-                  <Badge tone={current.round_status === "voting" ? "positive" : "muted"} size="sm">
+                  <StatusPill state={current.round_status === "voting" ? "progress" : "neutral"}>
                     {current.round_status === "voting" ? t.voting : t.revealed}
-                  </Badge>
+                  </StatusPill>
                 )}
                 <span className="min-w-0 truncate">{t.current(current.title, current.position, current.item_count)}</span>
               </div>
