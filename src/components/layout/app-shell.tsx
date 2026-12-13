@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import mark from "@/design/marks/sprintdeck.svg";
 import { SuiteIcon } from "@/components/ui/suite-icons";
+import { SuiteSwitcher } from "@/features/suite/suite-switcher";
 import { cx } from "@/lib/cx";
 import { en } from "@/messages/en";
 
@@ -98,7 +99,10 @@ export function AppShell({
               </span>
               <span className="dis-crumbs__here">{place === "room" ? t.room : t.simulator}</span>
             </div>
-            {actions && <div className="dis-topbar__right">{actions}</div>}
+            <div className="dis-topbar__right">
+              {actions}
+              <SuiteSwitcher />
+            </div>
           </header>
           <div className="dis-content">{children}</div>
         </div>

@@ -10,6 +10,7 @@ import { QuestionList } from "@/features/consensus/question-list";
 import { VoteDistribution } from "@/features/consensus/vote-distribution";
 import { CreateRoomForm } from "@/features/room/create-room-form";
 import { SuiteAccount } from "@/features/suite/suite-account";
+import { SuiteSwitcher } from "@/features/suite/suite-switcher";
 import { parseVotes } from "@/features/simulator/parse-votes";
 import { en } from "@/messages/en";
 
@@ -24,12 +25,14 @@ export default function Home() {
   return (
     <main className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6">
       <nav className="flex h-16 items-center justify-between">
-        <Wordmark />
-        <div className="flex items-center gap-2">
+        <Wordmark narrow />
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <SuiteAccount signInOffered={process.env.NEXT_PUBLIC_SUITE_SIGN_IN === "1"} />
-          <Link href="/simulator" className={buttonClasses({ variant: "outline" })}>
+          <Link href="/simulator" className={buttonClasses({ variant: "outline", className: "max-sm:px-3" })}>
             {t.nav.simulator}
           </Link>
+          {/* Last, at the right edge like in the suite's other apps, so its menu opens inside a phone's screen. */}
+          <SuiteSwitcher />
         </div>
       </nav>
 

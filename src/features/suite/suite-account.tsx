@@ -43,7 +43,7 @@ export function SuiteAccount({ signInOffered }: { signInOffered: boolean }) {
           <span className="sr-only">{t.signedInAs} </span>
           {name}
         </span>
-        <button type="button" className={buttonClasses({ variant: "outline" })} title={`${t.signedInAs} ${name}`} onClick={() => void signOut()}>
+        <button type="button" className={buttonClasses({ variant: "outline", className: "max-sm:px-3" })} title={`${t.signedInAs} ${name}`} onClick={() => void signOut()}>
           {t.signOut}
         </button>
       </div>
@@ -52,7 +52,7 @@ export function SuiteAccount({ signInOffered }: { signInOffered: boolean }) {
   if (!signInOffered) return null;
   // A route handler, not a page: a plain link, so the browser leaves for the suite's sign-in.
   return (
-    <a href="/auth/suite/login" className={buttonClasses({ variant: "outline" })}>
+    <a href="/auth/suite/login" className={buttonClasses({ variant: "outline", className: "max-sm:px-3" })}>
       {t.signIn}
     </a>
   );

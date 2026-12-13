@@ -3,12 +3,27 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 
-// SprintDeck's own mark (the file name is the client id in the suite's identity service).
-export const MARKS = ["sprintdeck"];
+// The marks of the suite's applications (the file name is the client id in the suite's identity service): SprintDeck's
+// own, and the tiles of the suite's app switcher.
+export const MARKS = [
+  "sprintdeck",
+  "di-admin",
+  "di-agent-factory",
+  "di-ai-registry",
+  "di-assistant",
+  "di-channels",
+  "di-decision",
+  "di-definition",
+  "di-knowledge",
+  "di-quality",
+  "di-release",
+  "di-release-control",
+  "di-team",
+];
 // The Inter fonts the tokens name (--font-sans), served by the app itself: the CSP allows no font host.
 export const FONTS = ["fonts/OFL.txt", "fonts/inter-latin.woff2", "fonts/inter-latin-ext.woff2"];
-// The five state icons a dis-pill carries, and the menu button that folds the sidebar on a phone.
-export const ICONS = ["ok", "progress", "waiting", "problem", "neutral", "menu"];
+// The five state icons a dis-pill carries, the menu button that folds the sidebar on a phone, and the app switcher's grid.
+export const ICONS = ["ok", "progress", "waiting", "problem", "neutral", "menu", "grid"];
 export const FILES = [
   "tokens.css",
   "components.css",
