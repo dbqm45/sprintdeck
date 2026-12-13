@@ -9,6 +9,7 @@ import { ConsensusBadge } from "@/features/consensus/consensus-badge";
 import { QuestionList } from "@/features/consensus/question-list";
 import { VoteDistribution } from "@/features/consensus/vote-distribution";
 import { CreateRoomForm } from "@/features/room/create-room-form";
+import { SuiteAccount } from "@/features/suite/suite-account";
 import { parseVotes } from "@/features/simulator/parse-votes";
 import { en } from "@/messages/en";
 
@@ -25,12 +26,7 @@ export default function Home() {
       <nav className="flex h-16 items-center justify-between">
         <Wordmark />
         <div className="flex items-center gap-2">
-          {process.env.NEXT_PUBLIC_SUITE_SIGN_IN === "1" ? (
-            // A route handler, not a page: a plain link, so the browser leaves for the suite's sign-in.
-            <a href="/auth/suite/login" className={buttonClasses({ variant: "outline" })}>
-              {en.suite.signIn}
-            </a>
-          ) : null}
+          <SuiteAccount signInOffered={process.env.NEXT_PUBLIC_SUITE_SIGN_IN === "1"} />
           <Link href="/simulator" className={buttonClasses({ variant: "outline" })}>
             {t.nav.simulator}
           </Link>
