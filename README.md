@@ -72,6 +72,30 @@ Lokalnie:
 3. W `.env.local`: `NEXT_PUBLIC_SUITE_SIGN_IN=1`, `SUITE_ISSUER` (ten sam adres), `SUITE_CLIENT_SECRET`,
    `SUITE_ORGANIZATION`, `PDI_SPRINTDECK_SECRET`; potem `npm run dev`.
 
+## Wdrożenie
+
+Sprintdeck działa na serwerze suity obok pozostałych aplikacji (`dbqm45/di-deploy`, usługa `sprintdeck` za Caddy),
+z bazą w projekcie Supabase Cloud.
+
+- **Baza:** `npx supabase login`, `npx supabase link --project-ref <ref>`, potem `npx supabase db push --remote`
+  (bez `--remote` CLI celuje w lokalny Supabase w Dockerze). W panelu projektu: Authentication → Sign In / Providers
+  → logowanie anonimowe i dostawca Keycloak (Client ID `sprintdeck`, sekret klienta z suity, Realm URL
+  `https://<domena DI Identity>/realms/suite`, „Allow users without an email”); URL Configuration → Site URL = adres
+  Sprintdecka; Realtime → Settings → bez publicznego dostępu (pokój używa tylko kanałów prywatnych).
+- **Obraz:** po każdym merge'u do `main` job `image` (`.github/workflows/ci.yml`) buduje `Dockerfile` i publikuje
+  `ghcr.io/dbqm45/sprintdeck:sha-<commit>` (i `:latest`). Next.js wpisuje `NEXT_PUBLIC_*` w kod przy budowaniu,
+  więc obraz jest budowany dla jednego projektu Supabase, ze zmiennych Actions repozytorium
+  `NEXT_PUBLIC_SUPABASE_URL` i `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (obie publiczne, trafiają do przeglądarki),
+  opcjonalnie `NEXT_PUBLIC_TURNSTILE_SITE_KEY` i `NEXT_PUBLIC_PDI_URL`. Logowanie przez suitę jest w obrazie włączone.
+  Pull request buduje i sprawdza obraz tak samo, ale go nie publikuje.
+- **Serwer:** di-deploy przypina `SPRINTDECK_TAG=sha-<commit>` i daje kontenerowi resztę ustawień, czytanych przy
+  starcie: `SUITE_ISSUER`, `SUITE_CLIENT_SECRET`, `SUITE_ORGANIZATION`, `SPRINTDECK_PUBLIC_URL`, `PDI_SPRINTDECK_SECRET`
+  (README di-deploy, „Sprintdeck”). `/api/health` odpowiada `{"ok":true}`.
+
+Lokalnie obraz: `docker build --build-arg NEXT_PUBLIC_SUPABASE_URL=… --build-arg NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=… .`
+Tryb `standalone` Next.js włącza tylko `Dockerfile` (`SPRINTDECK_STANDALONE=1`), więc `next start` lokalnie i w testach
+E2E działa jak dotąd.
+
 ## Struktura
 
 - `src/lib/consensus` — Consensus Engine: statystyki, klasyfikacja rozbieżności, dobór pytań (czysty TS, bez zależności).
@@ -87,10 +111,11 @@ Lokalnie:
 - `supabase/migrations` — backend pokoi: tabele, RLS (tylko odczyt dla członków pokoju), funkcje RPC dla wszystkich zapisów, zdarzenia realtime na kanale `room:<id>`, retencja 90 dni (`pg_cron`).
 - `supabase/tests` — testy pgTAP.
 - `src/lib/supabase` — klient przeglądarki (sesja anonimowa), wygenerowane typy bazy i typy odpowiedzi RPC.
+- `Dockerfile`, job `image` w `.github/workflows/ci.yml`, `src/app/api/health` — obraz dla serwera suity (sekcja „Wdrożenie”).
 
 ## Wygląd suity
 
-Sprintdeck jest poza suitą, ale ma jej wygląd (krok K1 planu `docs/plan-redesign-suity.md` w dbqm45/pdi). `src/design/`
+Sprintdeck ma wygląd suity (krok K1 planu `docs/plan-redesign-suity.md` w dbqm45/pdi). `src/design/`
 to kopia `design/` z dbqm45/di-contract z commita w `scripts/design-pin.json`: tokeny, wspólne klasy `dis-*`, czcionka
 Inter, znak Sprintdecka, ikony pięciu stanów i ikona menu. Kopii nie edytuje się ręcznie:
 
@@ -138,7 +163,8 @@ Limity działają zawsze (w bazie, `supabase/migrations/*_limits.sql`):
 
 1. Cloudflare → Turnstile → dodaj widget dla domeny aplikacji (tryb *Managed*), zapisz *site key* i *secret key*.
 2. Supabase (projekt) → Authentication → Bot and Abuse Protection → włącz CAPTCHA, dostawca Turnstile, wklej *secret key*.
-3. Vercel (zmienne środowiskowe) → `NEXT_PUBLIC_TURNSTILE_SITE_KEY` = *site key*, potem nowy deploy.
+3. GitHub, repozytorium → Settings → Secrets and variables → Actions → Variables → `NEXT_PUBLIC_TURNSTILE_SITE_KEY` =
+   *site key*, potem nowy obraz (merge do `main`) i jego wdrożenie (patrz „Wdrożenie”).
 
 Kolejność ma znaczenie: z włączoną CAPTCHĄ w Supabase, a bez klucza w aplikacji nikt nowy się nie zaloguje.
 Testy E2E budują aplikację z testowym kluczem Cloudflare i podstawiają skrypt Turnstile, więc sprawdzają,
