@@ -48,6 +48,18 @@ anonimowym.
   `docs/plan-role-per-organizacja.md`, krok 6); zwykłego `resource_access` sprintdeck już nie czyta. Claim w postaci
   listy aliasów potwierdza członkostwo, ale nie daje roli. Rola innej organizacji nie wpuszcza. Dlaczego nie zwykłe przekierowanie Supabase: prosi zawsze o zakres `email`,
   którego realm tej aplikacji nie daje (DI3).
+- **Przełącznik aplikacji suity** (siatka w pasku, kontrakt di-contract 0.38.0, jak w DI Decision, DI Release,
+  DI Definition i DI Release Control): tylko dla osoby zalogowanej przez suitę. Przeglądarka pyta
+  `GET /api/suite/apps` ze swoim tokenem Supabase; serwer sprawdza w Supabase Auth, czyj to token (`sub` z tożsamości
+  `keycloak` tego wystawcy), i pyta DI Identity `GET <origin wystawcy>/api/suite/applications?organization=
+  <SUITE_ORGANIZATION>&sub=…` tokenem konta usługowego klienta `sprintdeck` (client_credentials; rola
+  `di-identity:applications-reader` z realmu di-identity, klient na liście `OIDC_SERVICE_CLIENTS`). Odpowiedź
+  sprawdza z kontraktem (`src/lib/suite/apps.ts`, wzorce porównuje z przypiętym
+  `src/lib/suite/contract/applications.v0.38.0.schema.json` test `apps.test.ts`), trzyma 5 minut (błąd 1 minutę),
+  nie loguje tokenów ani wartości. Bez logowania przez suitę, dla osoby spoza organizacji albo przy błędzie siatki nie
+  ma. Kafelki (`src/features/suite/suite-switcher.tsx`, `src/lib/suite/switcher.ts`): „Your apps” (ta aplikacja i te
+  z rolą i stroną), „More in the suite” (bez roli: „No access”, bez strony: „No page here”); znaki z
+  `src/design/marks/`.
 - **Pokój z agendy „Discuss with team”** (`/from-pdi`): link z DI Decision niesie sprawy w części `#` adresu, podpisane
   HMAC-SHA256 wspólnym sekretem (`PDI_SPRINTDECK_SECRET`) i ważne do godziny. Serwer sprawdza podpis
   (`/api/pdi-agenda`, `src/lib/pdi-agenda.ts`). Osoba zalogowana przez suitę zostaje prowadzącą pokoju z talią
@@ -108,7 +120,8 @@ E2E działa jak dotąd.
 - `src/features/consensus` — widoki wyniku Consensus Engine: wykres rozkładu głosów, statystyki, pytania, plakietka stanu.
 - `src/messages/en.ts` — wszystkie teksty interfejsu (EN).
 - `src/features/simulator` + `src/app/simulator` — symulator silnika do rozmów walidacyjnych.
-- `src/features/suite` + `src/lib/suite` — logowanie przez suitę: trasy `/auth/suite/*`, konto w pasku strony głównej.
+- `src/features/suite` + `src/lib/suite` — logowanie przez suitę: trasy `/auth/suite/*`, konto w pasku strony głównej,
+  przełącznik aplikacji suity (`/api/suite/apps`).
 - `src/features/room` + `src/app/r/[slug]` — pokój: dołączenie, głosowanie, odkrycie z analizą silnika, zatwierdzenie, podsumowanie z eksportem. Formularz tworzenia pokoju jest na stronie głównej.
 - `supabase/migrations` — backend pokoi: tabele, RLS (tylko odczyt dla członków pokoju), funkcje RPC dla wszystkich zapisów, zdarzenia realtime na kanale `room:<id>`, retencja 90 dni (`pg_cron`).
 - `supabase/tests` — testy pgTAP.
@@ -119,7 +132,7 @@ E2E działa jak dotąd.
 
 Sprintdeck ma wygląd suity (krok K1 planu `docs/plan-redesign-suity.md` w dbqm45/pdi). `src/design/`
 to kopia `design/` z dbqm45/di-contract z commita w `scripts/design-pin.json`: tokeny, wspólne klasy `dis-*`, czcionka
-Inter, znak Sprintdecka, ikony pięciu stanów i ikona menu. Kopii nie edytuje się ręcznie:
+Inter, znaki aplikacji suity (do przełącznika), ikony pięciu stanów, ikona menu i siatki. Kopii nie edytuje się ręcznie:
 
 - `node scripts/sync-design.mjs sync` kopiuje pliki z przypiętego commita (aktualizacja: zmień `commit`, uruchom
   `sync`, testy, PR);

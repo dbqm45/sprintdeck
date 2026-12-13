@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // src/design/: a pinned copy of the suite's look (dbqm45/di-contract design/), never edited here.
 //
-// SprintDeck is outside the suite but shares its look (plan K1): the tokens, the shared dis-* classes, Inter, its own
-// mark, the five state icons and the menu icon. design/ has no version of its own, so the pin
+// SprintDeck is outside the suite but shares its look (plan K1): the tokens, the shared dis-* classes, Inter, the
+// applications' marks (its own and the app switcher's tiles), the five state icons, the menu icon and the grid icon. design/ has no version of its own, so the pin
 // (scripts/design-pin.json) names a commit of di-contract's main.
 //
 //   node scripts/sync-design.mjs sync  [--source DIR]   # copy the files from design/ of the pinned commit

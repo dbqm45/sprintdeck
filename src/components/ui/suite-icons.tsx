@@ -3,7 +3,7 @@
 
 type Shape = ["path", { d: string }] | ["circle", { cx: string; cy: string; r: string }];
 
-export type SuiteIconName = "ok" | "progress" | "waiting" | "problem" | "neutral" | "menu";
+export type SuiteIconName = "ok" | "progress" | "waiting" | "problem" | "neutral" | "menu" | "grid";
 
 export const SUITE_ICONS: Record<SuiteIconName, Shape[]> = {
   ok: [["path", { d: "m5 12.5 4.5 4.5L19 7.5" }]],
@@ -18,6 +18,17 @@ export const SUITE_ICONS: Record<SuiteIconName, Shape[]> = {
   ],
   neutral: [["path", { d: "M6 12h12" }]],
   menu: [["path", { d: "M4 7h16M4 12h16M4 17h16" }]],
+  grid: [
+    ["circle", { cx: "5", cy: "5", r: "1.6" }],
+    ["circle", { cx: "12", cy: "5", r: "1.6" }],
+    ["circle", { cx: "19", cy: "5", r: "1.6" }],
+    ["circle", { cx: "5", cy: "12", r: "1.6" }],
+    ["circle", { cx: "12", cy: "12", r: "1.6" }],
+    ["circle", { cx: "19", cy: "12", r: "1.6" }],
+    ["circle", { cx: "5", cy: "19", r: "1.6" }],
+    ["circle", { cx: "12", cy: "19", r: "1.6" }],
+    ["circle", { cx: "19", cy: "19", r: "1.6" }],
+  ],
 };
 
 /** One of the suite's icons, decorative (aria-hidden): the word next to it says what it means. */
