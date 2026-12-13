@@ -324,6 +324,8 @@ export const en = {
   },
   suite: {
     signIn: "Sign in with the suite",
+    signedInAs: "Signed in with the suite as",
+    signOut: "Sign out",
     title: "Signing in to Sprintdeck",
     signingIn: "Signing you in…",
     tryAgain: "Try again",

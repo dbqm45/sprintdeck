@@ -41,7 +41,8 @@ anonimowym.
 - **Logowanie przez suitę** („Sign in with the suite”, `/auth/suite/login`): osoba loguje się w DI Identity (Keycloak,
   realm `suite`, klient `sprintdeck`). Serwer sprintdecka prowadzi kod z PKCE, z zakresem `openid organization:*`, i przekazuje
   ID token do Supabase Auth (`grant_type=id_token`, dostawca `keycloak`, `email_optional`). Powstaje nieanonimowy
-  użytkownik z nazwą z suity, bez e-maila. Wchodzi tylko członek organizacji `SUITE_ORGANIZATION` z rolą
+  użytkownik z nazwą z suity, bez e-maila. Strona główna pokazuje wtedy tę nazwę i „Sign out” (`SuiteAccount`), które kończy
+  tylko sesję Sprintdecka; sesja suity zostaje, jak w jej innych aplikacjach. Wchodzi tylko członek organizacji `SUITE_ORGANIZATION` z rolą
   `sprintdeck:member` w tej organizacji; inni widzą powód. Rolę bierze się tylko z
   `organization.<SUITE_ORGANIZATION>.resource_access.sprintdeck.roles` (role per organizacja, dbqm45/di-identity
   `docs/plan-role-per-organizacja.md`, krok 6); zwykłego `resource_access` sprintdeck już nie czyta. Claim w postaci
@@ -107,6 +108,7 @@ E2E działa jak dotąd.
 - `src/features/consensus` — widoki wyniku Consensus Engine: wykres rozkładu głosów, statystyki, pytania, plakietka stanu.
 - `src/messages/en.ts` — wszystkie teksty interfejsu (EN).
 - `src/features/simulator` + `src/app/simulator` — symulator silnika do rozmów walidacyjnych.
+- `src/features/suite` + `src/lib/suite` — logowanie przez suitę: trasy `/auth/suite/*`, konto w pasku strony głównej.
 - `src/features/room` + `src/app/r/[slug]` — pokój: dołączenie, głosowanie, odkrycie z analizą silnika, zatwierdzenie, podsumowanie z eksportem. Formularz tworzenia pokoju jest na stronie głównej.
 - `supabase/migrations` — backend pokoi: tabele, RLS (tylko odczyt dla członków pokoju), funkcje RPC dla wszystkich zapisów, zdarzenia realtime na kanale `room:<id>`, retencja 90 dni (`pg_cron`).
 - `supabase/tests` — testy pgTAP.
