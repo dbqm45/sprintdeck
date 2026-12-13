@@ -3,6 +3,8 @@ import { securityHeaders } from "./src/lib/security-headers";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // Only the container image (Dockerfile) builds the standalone server; `next start` (local, e2e) keeps the usual output.
+  ...(process.env.SPRINTDECK_STANDALONE === "1" ? { output: "standalone" as const } : {}),
   poweredByHeader: false,
   headers() {
     return [
