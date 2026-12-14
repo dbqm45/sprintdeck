@@ -33,6 +33,16 @@ lokalnego Supabase do `.env.local` (ręcznie: skopiuj `.env.example` i wpisz `PU
 z `npx supabase status`). Testy E2E potrzebują tego samego oraz przeglądarki:
 `npx playwright install chromium` (raz).
 
+### Scenariusze qa i DI Quality
+
+`qa/` to projekt testów [qa](https://github.com/dbqm45/qa-platform) (narzędzie DI Quality): `qa/qa.yaml` i scenariusze
+Gherkin w `qa/scenarios/` (pokój jednej osoby: utworzenie, oszacowanie elementu, nieistniejący pokój, zły link). Job
+`qa` w CI buduje aplikację bez klucza Turnstile (bez sprawdzenia człowieka), uruchamia ją na porcie 3100 z lokalnym
+Supabase i przechodzi scenariusze akcją `qa-test` z qa-platform. Gdy repozytorium ma zmienną Actions `QA_QUALITY_URL`
+(adres DI Quality) i sekret `QA_QUALITY_TOKEN` (token wysyłki projektu `sprintdeck` w DI Quality), każdy przebieg trafia
+do DI Quality z raportem; bez nich job tylko testuje. Lokalnie, przy działającej aplikacji na porcie 3100:
+`qa test -s scenarios/room.feature` w katalogu `qa/` (qa z qa-platform, `uv run qa` w jego repozytorium).
+
 ## Logowanie przez suitę i pokój z DI Decision
 
 Plan: dbqm45/pdi `docs/plan-pokoj-sprintdeck.md`. Bez tych ustawień wszystko działa jak dotąd, z logowaniem
@@ -125,6 +135,7 @@ E2E działa jak dotąd.
 - `src/features/room` + `src/app/r/[slug]` — pokój: dołączenie, głosowanie, odkrycie z analizą silnika, zatwierdzenie, podsumowanie z eksportem. Formularz tworzenia pokoju jest na stronie głównej.
 - `supabase/migrations` — backend pokoi: tabele, RLS (tylko odczyt dla członków pokoju), funkcje RPC dla wszystkich zapisów, zdarzenia realtime na kanale `room:<id>`, retencja 90 dni (`pg_cron`).
 - `supabase/tests` — testy pgTAP.
+- `qa/` — scenariusze qa dla DI Quality (sekcja „Scenariusze qa i DI Quality”).
 - `src/lib/supabase` — klient przeglądarki (sesja anonimowa), wygenerowane typy bazy i typy odpowiedzi RPC.
 - `Dockerfile`, job `image` w `.github/workflows/ci.yml`, `src/app/api/health` — obraz dla serwera suity (sekcja „Wdrożenie”).
 

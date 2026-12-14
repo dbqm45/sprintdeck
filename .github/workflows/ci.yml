@@ -60,6 +60,42 @@ jobs:
             test-results/
           retention-days: 7
 
+  # The qa scenarios in qa/ (dbqm45/qa-platform), against a production build on the local Supabase stack. Built
+  # without NEXT_PUBLIC_TURNSTILE_SITE_KEY, so there is no human check. With the Actions variable QA_QUALITY_URL and
+  # the secret QA_QUALITY_TOKEN (an upload token of the project "sprintdeck"), each run goes to DI Quality with its
+  # report; without them the job only tests. Not a dependency of the image yet (pilot).
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run db:start
+      - run: npm run db:env
+      - run: npm run build
+      - name: Start the app on port 3100
+        run: |
+          nohup npx next start --port 3100 > next.log 2>&1 &
+          for _ in $(seq 1 60); do
+            curl -sf -o /dev/null http://localhost:3100/ && exit 0
+            sleep 1
+          done
+          cat next.log
+          exit 1
+      - uses: dbqm45/qa-platform/.github/actions/qa-test@v0.2.5
+        with:
+          project: qa
+          quality-url: ${{ vars.QA_QUALITY_URL }}
+          quality-token: ${{ secrets.QA_QUALITY_TOKEN }}
+
   # The container image of every commit on main whose checks passed, for the suite's server (dbqm45/di-deploy):
   # ghcr.io/dbqm45/sprintdeck :latest and :sha-<commit>, no version tag yet. The NEXT_PUBLIC_* values are built in
   # (Dockerfile), from the repository's Actions variables: NEXT_PUBLIC_SUPABASE_URL and

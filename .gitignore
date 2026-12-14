@@ -12,6 +12,8 @@
 
 # testing
 /coverage
+# qa's run summaries (qa/.qa/ ignores itself)
+/qa/build
 
 # next.js
 /.next/

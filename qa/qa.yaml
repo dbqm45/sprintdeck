@@ -1,0 +1,22 @@
+# Scenarios of Sprintdeck run by qa (dbqm45/qa-platform); results go to DI Quality, project "sprintdeck".
+# CI runs them against a production build on the local Supabase stack (the "qa" job in .github/workflows/ci.yml).
+# Reference: qa-platform docs/configuration.md. Never put credentials in this file.
+version: 1
+
+project:
+  id: sprintdeck
+  name: "Sprintdeck"
+  scenario_dir: scenarios
+  default_environment: local
+
+  repositories:
+    - name: sprintdeck
+      path: ..
+      url: https://github.com/dbqm45/sprintdeck
+
+  environments:
+    # `npm run build && npx next start --port 3100` with the local Supabase stack (`npm run db:start`, `npm run db:env`)
+    # and without NEXT_PUBLIC_TURNSTILE_SITE_KEY, so there is no human check.
+    - name: local
+      base_url: http://localhost:3100
+      timeout_seconds: 15
