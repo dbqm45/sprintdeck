@@ -212,7 +212,7 @@ function Revealed({
             </div>
           ) : null}
           <div className="flex flex-wrap items-center gap-2">
-            <ConsensusBadge state={analysis.state} />
+            <ConsensusBadge state={analysis.state} wrap />
             <Tag size="sm">
               {c.patterns[analysis.pattern]}
               {analysis.counts.numeric > 1 && ` · ${c.stats.steps(analysis.spreadSteps)}`}

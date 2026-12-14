@@ -156,7 +156,7 @@ function AnalysisPanel({
           )}
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <ConsensusBadge state={analysis.state} />
+          <ConsensusBadge state={analysis.state} wrap />
           <Tag size="sm">
             {c.patterns[analysis.pattern]}
             {counts.numeric > 1 && ` · ${c.stats.steps(analysis.spreadSteps)}`}

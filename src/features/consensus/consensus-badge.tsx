@@ -10,7 +10,14 @@ export const CONSENSUS_PILL: Record<ConsensusState, PillState> = {
   D_insufficient: "neutral",
 };
 
-/** The Consensus Engine's verdict for a round. */
-export function ConsensusBadge({ state }: { state: ConsensusState }) {
-  return <StatusPill state={CONSENSUS_PILL[state]}>{en.consensus.states[state]}</StatusPill>;
+/**
+ * The Consensus Engine's verdict for a round. The longest verdict is wider than a card on a narrow phone, so outside a
+ * table (`wrap`) the pill may take two lines instead of pushing the page sideways.
+ */
+export function ConsensusBadge({ state, wrap = false }: { state: ConsensusState; wrap?: boolean }) {
+  return (
+    <StatusPill state={CONSENSUS_PILL[state]} className={wrap ? "h-auto min-h-6 max-w-full py-0.5 whitespace-normal" : undefined}>
+      {en.consensus.states[state]}
+    </StatusPill>
+  );
 }
