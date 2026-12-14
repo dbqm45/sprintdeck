@@ -90,7 +90,7 @@ jobs:
           done
           cat next.log
           exit 1
-      - uses: dbqm45/qa-platform/.github/actions/qa-test@v0.2.6
+      - uses: dbqm45/qa-platform/.github/actions/qa-test@v0.2.7
         with:
           project: qa
           quality-url: ${{ vars.QA_QUALITY_URL }}
