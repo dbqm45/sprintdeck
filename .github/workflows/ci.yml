@@ -9,8 +9,8 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -25,8 +25,8 @@ jobs:
   db:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -39,8 +39,8 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -51,7 +51,7 @@ jobs:
       # Builds the app with the local keys, starts it and runs e2e/ (playwright.config.ts).
       - run: npm run e2e
       # Always: the report carries the screenshots of e2e/accessibility.spec.ts as well as failures.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: playwright-report
@@ -70,10 +70,10 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -90,7 +90,7 @@ jobs:
           done
           cat next.log
           exit 1
-      - uses: dbqm45/qa-platform/.github/actions/qa-test@v0.2.5
+      - uses: dbqm45/qa-platform/.github/actions/qa-test@v0.2.6
         with:
           project: qa
           quality-url: ${{ vars.QA_QUALITY_URL }}
@@ -117,7 +117,7 @@ jobs:
       NEXT_PUBLIC_SUITE_SIGN_IN: "1"
       NEXT_PUBLIC_PDI_URL: ${{ vars.NEXT_PUBLIC_PDI_URL || 'https://decision.deliveryintelligence.dev' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Build
