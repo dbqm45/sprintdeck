@@ -105,7 +105,8 @@ z bazą w projekcie Supabase Cloud.
   → logowanie anonimowe i dostawca Keycloak (Client ID `sprintdeck`, sekret klienta z suity, Realm URL
   `https://<domena DI Identity>/realms/suite`, „Allow users without an email”); URL Configuration → Site URL = adres
   Sprintdecka; Realtime → Settings → bez publicznego dostępu (pokój używa tylko kanałów prywatnych).
-- **Obraz:** po każdym merge'u do `main` job `image` (`.github/workflows/ci.yml`) buduje `Dockerfile` i publikuje
+- **Obraz:** po każdym merge'u do `main` job `image` (`.github/workflows/ci.yml`), gdy przeszły check, db, e2e i qa,
+  buduje `Dockerfile` i publikuje
   `ghcr.io/dbqm45/sprintdeck:sha-<commit>` (i `:latest`). Next.js wpisuje `NEXT_PUBLIC_*` w kod przy budowaniu,
   więc obraz jest budowany dla jednego projektu Supabase, ze zmiennych Actions repozytorium
   `NEXT_PUBLIC_SUPABASE_URL` i `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (obie publiczne, trafiają do przeglądarki),
