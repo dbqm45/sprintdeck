@@ -36,7 +36,7 @@ export default function Home() {
         </div>
       </nav>
 
-      <div className="grid items-center gap-10 py-10 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-14 lg:py-14">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-10 py-10 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-14 lg:py-14">
         <div className="flex flex-col gap-6">
           <Tag tone="accent" size="sm" className="self-start">
             {t.overline}
@@ -52,7 +52,7 @@ export default function Home() {
             <PanelSection className="p-5">
               <div className="mb-3 flex flex-col items-start gap-2">
                 <Eyebrow className="text-label font-normal">{t.preview.title}</Eyebrow>
-                <ConsensusBadge state={analysis.state} />
+                <ConsensusBadge state={analysis.state} wrap />
               </div>
               <VoteDistribution analysis={analysis} deck={FIBONACCI_DECK} height={96} compact />
               <div className="mt-2 border-t border-line-soft">

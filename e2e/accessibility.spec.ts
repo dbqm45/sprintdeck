@@ -80,6 +80,28 @@ for (const [size, viewport] of [
   });
 }
 
+// The narrowest phones still in use: the start page and the simulator fit without a sideways scroll (the longest
+// verdict wraps), and the verdict pill stays inside its card.
+for (const width of [320, 360]) {
+  test(`the start page and the simulator fit a ${width} px phone`, async ({ browser }) => {
+    const page = await person(browser, { width, height: 760 });
+    for (const path of ["/", "/simulator"]) {
+      await page.goto(path);
+      await expect(page.locator("main .dis-pill").first()).toBeVisible();
+      await page.evaluate(() => document.fonts.ready.then(() => true));
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow, `${path} at ${width} px: horizontal scroll`).toBeLessThanOrEqual(0);
+      const outside = await page.evaluate(() =>
+        [...document.querySelectorAll("main .dis-pill")].filter((pill) => {
+          const card = pill.closest(".overflow-hidden");
+          return card !== null && pill.getBoundingClientRect().right > card.getBoundingClientRect().right;
+        }).length,
+      );
+      expect(outside, `${path} at ${width} px: a pill wider than its card`).toBe(0);
+    }
+  });
+}
+
 test("the room passes the checks in every state, for the host on a desktop and a guest on a phone", async ({
   browser,
 }, testInfo) => {
