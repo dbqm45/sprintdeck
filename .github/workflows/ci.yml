@@ -63,7 +63,7 @@ jobs:
   # The qa scenarios in qa/ (dbqm45/qa-platform), against a production build on the local Supabase stack. Built
   # without NEXT_PUBLIC_TURNSTILE_SITE_KEY, so there is no human check. With the Actions variable QA_QUALITY_URL and
   # the secret QA_QUALITY_TOKEN (an upload token of the project "sprintdeck"), each run goes to DI Quality with its
-  # report; without them the job only tests. Not a dependency of the image yet (pilot).
+  # report; without them the job only tests. The image waits for it, as for e2e.
   qa:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -103,7 +103,7 @@ jobs:
   # NEXT_PUBLIC_TURNSTILE_SITE_KEY. A pull request builds and smoke-tests the image too (with placeholders when the
   # variables are not set), so the Dockerfile is checked before a merge; only main pushes it. Plain docker commands.
   image:
-    needs: [check, db, e2e]
+    needs: [check, db, e2e, qa]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
