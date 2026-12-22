@@ -31,7 +31,8 @@ describe("suite sign-in (dbqm45/pdi docs/plan-pokoj-sprintdeck.md)", () => {
     // SUITE_ORGANIZATION is only the organization chosen first now.
     expect(suiteConfig({ ...env, SUITE_ORGANIZATION: "" })).toEqual({ ...CFG, organization: "" });
     expect(() => suiteConfig({ ...env, SUITE_ORGANIZATION: "Acme Inc" })).toThrow(/alias/);
-    expect(() => suiteConfig({ ...env, SPRINTDECK_ORG_SECRET: "" })).toThrow(/SPRINTDECK_ORG_SECRET/);
+    // Only the callback needs the organization secret: without it the rest of the suite sign-in still answers.
+    expect(suiteConfig({ ...env, SPRINTDECK_ORG_SECRET: undefined })).toEqual({ ...CFG, orgSecret: "" });
     expect(() => suiteConfig({ ...env, SPRINTDECK_ORG_SECRET: "short" })).toThrow(/32/);
   });
 

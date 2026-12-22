@@ -133,7 +133,7 @@ z bazą w projekcie Supabase Cloud.
   Pull request buduje i sprawdza obraz tak samo, ale go nie publikuje.
 - **Serwer:** di-deploy przypina `SPRINTDECK_TAG=sha-<commit>` i daje kontenerowi resztę ustawień, czytanych przy
   starcie: `SUITE_ISSUER`, `SUITE_CLIENT_SECRET`, `SUITE_ORGANIZATION`, `SPRINTDECK_ORG_SECRET` (bez niego logowanie
-  przez suitę odpowiada błędem), `SPRINTDECK_ANONYMOUS_ROOMS`, `SPRINTDECK_PUBLIC_URL`, `PDI_SPRINTDECK_SECRET` (README
+  przez suitę kończy się błędem), `SPRINTDECK_ANONYMOUS_ROOMS`, `SPRINTDECK_PUBLIC_URL`, `PDI_SPRINTDECK_SECRET` (README
   di-deploy, „Sprintdeck”). Migracja organizacji musi być w projekcie Supabase przed tym obrazem. `/api/health`
   odpowiada `{"ok":true}`.
 

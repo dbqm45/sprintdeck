@@ -90,7 +90,7 @@ Każdy krok to osobny PR po sygnale właściciela.
      `src/lib/suite/oidc.ts`); `SUITE_ORGANIZATION` jest już tylko organizacją wybieraną na start;
    - zaraz po logowaniu serwer podpisuje organizacje osoby z jej rolami (`src/lib/suite/org-credential.ts`, ważne 2
      minuty) i przekazuje je bazie jej sesją (`set_suite_organizations`); bez `SPRINTDECK_ORG_SECRET` logowanie przez
-     suitę odpowiada błędem, a odmowa bazy kończy logowanie powodem „failed”;
+     suitę, tak jak odmowa bazy, kończy się powodem „failed” (bez sesji);
    - wybór organizacji obok nazwy osoby, gdy ma ich kilka (`src/features/suite/use-organization.ts`, lista z
      `get_my_organizations`); zapamiętany w `localStorage` przeglądarki, nie w ciasteczku (decyzja 5): serwer go nie
      potrzebuje, bo pokój i tak sprawdza baza;

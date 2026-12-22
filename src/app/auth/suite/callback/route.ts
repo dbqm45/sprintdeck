@@ -32,6 +32,7 @@ export async function GET(request: NextRequest) {
     const idToken = await exchangeCode(cfg, params.get("code")!, login, callbackUrl(request));
     const check = checkClaims(decodeClaims(idToken), cfg);
     if (!check.ok) return redirect(`${origin}/auth/suite/done#error=${check.reason}`);
+    if (!cfg.orgSecret) throw new Error("SPRINTDECK_ORG_SECRET is not set");
     const session = await supabaseSession(cfg, idToken, login.nonce);
     await setSuiteOrganizations(cfg, session.access_token, signOrgCredential(check.sub, check.organizations, cfg.orgSecret));
     const fragment = new URLSearchParams({ access_token: session.access_token, refresh_token: session.refresh_token, name: check.name, next: safeNext(login.next) });

@@ -24,7 +24,7 @@ export interface SuiteConfig {
   clientSecret: string;
   /** SUITE_ORGANIZATION: the organization chosen first and the one older rooms went to; "" when not set. */
   organization: string;
-  /** SPRINTDECK_ORG_SECRET: signs the organization credential (the same value as the Vault secret). */
+  /** SPRINTDECK_ORG_SECRET: signs the organization credential (the same value as the Vault secret); "" when not set. */
   orgSecret: string;
   supabaseUrl: string;
   supabaseKey: string;
@@ -58,7 +58,7 @@ export function suiteConfig(env: Record<string, string | undefined>): SuiteConfi
     clientId: env.SUITE_CLIENT_ID?.trim() || "sprintdeck",
     clientSecret: need("SUITE_CLIENT_SECRET", clientSecret),
     organization: defaultOrganization(env.SUITE_ORGANIZATION),
-    orgSecret: orgSecret(need("SPRINTDECK_ORG_SECRET", env.SPRINTDECK_ORG_SECRET)),
+    orgSecret: orgSecret(env.SPRINTDECK_ORG_SECRET),
     supabaseUrl: need("NEXT_PUBLIC_SUPABASE_URL", env.NEXT_PUBLIC_SUPABASE_URL).replace(/\/+$/, ""),
     supabaseKey: need("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY),
   };
@@ -70,9 +70,11 @@ function defaultOrganization(value: string | undefined): string {
   return alias;
 }
 
-function orgSecret(value: string): string {
-  if (value.length < 32) throw new Error("SPRINTDECK_ORG_SECRET must have at least 32 characters");
-  return value;
+/** "" when not set: only the callback needs it, and refuses the sign-in without it. A short one stops the start. */
+function orgSecret(value: string | undefined): string {
+  const secret = value?.trim() ?? "";
+  if (secret && secret.length < 32) throw new Error("SPRINTDECK_ORG_SECRET must have at least 32 characters");
+  return secret;
 }
 
 const random = () => randomBytes(32).toString("base64url");
