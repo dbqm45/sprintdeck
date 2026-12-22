@@ -24,6 +24,9 @@ jobs:
 
   db:
     runs-on: ubuntu-latest
+    env:
+      # The throwaway issuer of scripts/check-suite-identity.mjs; the auth container reaches the runner there.
+      SUPABASE_AUTH_EXTERNAL_KEYCLOAK_URL: http://host.docker.internal:8180/realms/suite
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -33,6 +36,8 @@ jobs:
       - run: npm ci
       - run: npm run db:start
       - run: npm run db:test
+      # The organization check relies on the keycloak identity's provider id being the ID token's sub.
+      - run: npm run db:check-identity
       # Generated types must match the migrations.
       - run: npm run db:types && git diff --exit-code src/lib/supabase/database.types.ts
 

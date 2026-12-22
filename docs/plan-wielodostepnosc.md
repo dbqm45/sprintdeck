@@ -1,6 +1,6 @@
 # Sprintdeck dla wielu firm (wielodostępność): plan
 
-Stan: 2026-12-22, plan przyjęty (decyzje 2 i 3 potwierdził właściciel 2026-12-22). Źródło: dbqm45/pdi
+Stan: 2026-12-22, plan przyjęty (decyzje 2 i 3 potwierdził właściciel 2026-12-22), krok 1 zrobiony. Źródło: dbqm45/pdi
 `docs/plan-pilot-uzytkownikow.md`, decyzja 5 (wielodostępność w każdej aplikacji, jedna instalacja, organizacja z
 tokenu, test izolacji w CI) i etap 1, punkt 1 (Sprintdeck jako pierwsza aplikacja).
 
@@ -37,11 +37,22 @@ głosy, notatki) i jedną bazę z RLS.
 3. **Pokoje anonimowe na serwerze suity wyłączone** (decyzja właściciela 2026-12-22): ustawienie
    `SPRINTDECK_ANONYMOUS_ROOMS=0` chowa zakładanie pokoju bez logowania i każe się zalogować; lokalnie i w testach
    zostają. Symulator na stronie głównej zostaje (nie zapisuje danych).
-4. **Organizacja tylko z zaufanego źródła.** Baza bierze listę organizacji i ról osoby z danych tożsamości `keycloak`,
-   które zapisuje sam Supabase Auth przy logowaniu (`auth.identities.identity_data`, claim `organization`), nigdy
-   z `user_metadata` (osoba może je zmienić) ani z parametru od przeglądarki. Krok 1 sprawdza, czy claim tam trafia;
-   jeśli nie, zapas: serwer po sprawdzeniu ID tokenu podpisuje krótkie poświadczenie organizacji (HMAC, sekret także
-   w bazie), które funkcja w bazie sprawdza.
+4. **Organizacja tylko z poświadczenia podpisanego przez serwer Sprintdecka** (wynik kroku 1). Supabase Auth nie
+   zapisuje claimu `organization` (ani w `identity_data`, ani w `user_metadata`, ani w `app_metadata`), a przy
+   kolejnym logowaniu nie odświeża nawet `identity_data`. Pewne jest tylko to, że `provider_id` tożsamości `keycloak`
+   to `sub` z ID tokenu. Dlatego:
+   - serwer w `/auth/suite/callback`, zaraz po wymianie ID tokenu na sesję Supabase, buduje poświadczenie
+     `{ sub, orgs: { <alias>: [role] }, iat, exp }` (`exp` = 2 minuty) z organizacji, w których osoba ma rolę klienta
+     `sprintdeck`, i podpisuje je HMAC-SHA256 sekretem `SPRINTDECK_ORG_SECRET` (co najmniej 32 bajty);
+   - serwer wywołuje tokenem tej osoby funkcję `public.set_suite_organizations(p_credential)`; funkcja
+     (`security definer`) sprawdza podpis sekretem z Supabase Vault (ta sama wartość), czas i to, że `sub` to
+     `provider_id` tożsamości `keycloak` osoby wywołującej, a potem zastępuje jej wiersze w
+     `private.user_organizations(user_id, organization, roles, refreshed_at)`;
+   - członkostwo jest ważne 12 godzin od `refreshed_at`; potem pokoje organizacji wymagają ponownego logowania przez
+     suitę, więc odebrana rola przestaje działać najpóźniej po 12 godzinach;
+   - nigdy z `user_metadata` (osoba może je zmienić) ani z parametru od przeglądarki bez podpisu;
+   - `scripts/check-suite-identity.mjs` (`npm run db:check-identity`, w CI w jobie `db`) pilnuje założenia
+     o `provider_id` i pokazuje, czy Supabase Auth zaczął zachowywać claim.
 5. **Osoba w kilku organizacjach wybiera organizację** na stronie głównej (lista organizacji, w których ma rolę),
    zapamiętaną w ciasteczku; pokój dostaje organizację z chwili założenia, a menu suity pokazuje aplikacje tej
    organizacji. `SUITE_ORGANIZATION` przestaje ograniczać logowanie; zostaje jako organizacja domyślna (pierwsza na
@@ -51,13 +62,16 @@ głosy, notatki) i jedną bazę z RLS.
 
 Każdy krok to osobny PR po sygnale właściciela.
 
-1. **Sprawdzenie źródła organizacji** (lokalny Supabase i Keycloak z di-identity): po logowaniu przez suitę claim
-   `organization` jest w `auth.identities.identity_data` i zmienia się przy kolejnym logowaniu, gdy zmieni się rola.
-   Test pgTAP na danych z prawdziwego logowania zapisanych jako fixture. Wynik wybiera decyzję 4 albo jej zapas.
+1. **Sprawdzenie źródła organizacji** — zrobione 2026-12-22. Lokalny Supabase (Auth v2.198.0) i jednorazowy wystawca
+   OIDC z prawdziwie podpisanym ID tokenem z claimem `organization` (osoby w realmie suity nie mają haseł, więc
+   logowanie przez Keycloak nie daje się zautomatyzować). Claim nie jest zachowany, `identity_data` nie odświeża się
+   przy kolejnym logowaniu, `provider_id` = `sub`. Wybrany zapas z decyzji 4. Skrypt sprawdzenia działa w CI.
 2. **Baza** (nowa migracja, bez zmiany zastosowanych):
    - `rooms.organization text null` (alias jak w kontrakcie), indeks;
-   - `private.user_roles(p_org)`: role osoby w organizacji z zaufanego źródła; `private.can_enter(room)`: pokój bez
-     organizacji albo członek z rolą `member`;
+   - `public.set_suite_organizations(p_credential)` i `private.user_organizations` (decyzja 4), sekret w Vault
+     (lokalnie zapisuje go `npm run db:env`);
+   - `private.user_roles(p_org)`: role osoby w organizacji z `private.user_organizations`, nie starsze niż 12 godzin;
+     `private.can_enter(room)`: pokój bez organizacji albo członek z rolą `member`;
    - `create_room(..., p_organization)`: organizacja tylko taka, w której osoba ma rolę; bez sesji suity tylko pokój
      anonimowy;
    - `get_room_preview`, `join_room`, `claim_host`, `get_room_state`, `get_item_refs`: pokój organizacji poza
@@ -69,7 +83,7 @@ Każdy krok to osobny PR po sygnale właściciela.
      nie dołącza, nie głosuje, nie przejmuje prowadzenia; osoba bez roli tak samo; osoba z rolą wchodzi.
 3. **Serwer i strona**:
    - logowanie przez suitę wpuszcza członka dowolnej organizacji z rolą `sprintdeck:member` (lista z claimu
-     `organization`), wybór organizacji (decyzja 5);
+     `organization`), poświadczenie organizacji po logowaniu (decyzja 4), wybór organizacji (decyzja 5);
    - `SPRINTDECK_ANONYMOUS_ROOMS` (decyzja 3);
    - `/api/suite/apps` dla wybranej organizacji;
    - testy jednostkowe i e2e: dwie organizacje w lokalnym realmie, osoba z A nie wchodzi linkiem do pokoju B.
@@ -78,7 +92,8 @@ Każdy krok to osobny PR po sygnale właściciela.
    (pdi, etap 1 punkt 5 planu pilotu) organizacją agendy jest `PDI_SUITE_ORGANIZATION`. Zmiana formatu linku idzie
    razem w pdi i Sprintdecku (wersja w podpisanym ładunku, stary format odrzucany po wdrożeniu obu).
 5. **Scenariusze qa**: pokój organizacji i odmowa dla innej, w `qa/scenarios/`, z wynikami w DI Quality.
-6. **Wdrożenie**: `npx supabase db push --remote` z parametrem organizacji istniejących pokoi **[właściciel]**, obraz
+6. **Wdrożenie**: sekret `SPRINTDECK_ORG_SECRET` w Vault projektu Supabase i w `env/sprintdeck.env` na serwerze
+   **[właściciel]**; `npx supabase db push --remote` z parametrem organizacji istniejących pokoi **[właściciel]**, obraz
    przez CI, `SPRINTDECK_TAG` i `SPRINTDECK_ANONYMOUS_ROOMS=0` w di-deploy osobnym PR-em, Deploy z akceptacją
    w środowisku `prod`, wpis w `suite.yaml`; w DI Identity Sprintdeck włączony dla organizacji firm z pilota.
 7. **Dokumentacja**: README (sekcja o organizacjach), rozdział Sprintdecka w instrukcji użytkownika.
