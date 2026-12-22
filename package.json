@@ -16,7 +16,8 @@
     "db:test": "supabase test db",
     "db:types": "supabase gen types typescript --local > src/lib/supabase/database.types.ts",
     "e2e": "playwright test",
-    "db:env": "node scripts/db-env.mjs"
+    "db:env": "node scripts/db-env.mjs",
+    "db:check-identity": "node scripts/check-suite-identity.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",

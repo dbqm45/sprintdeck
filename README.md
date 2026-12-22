@@ -95,6 +95,11 @@ Lokalnie:
 3. W `.env.local`: `NEXT_PUBLIC_SUITE_SIGN_IN=1`, `SUITE_ISSUER` (ten sam adres), `SUITE_CLIENT_SECRET`,
    `SUITE_ORGANIZATION`, `PDI_SPRINTDECK_SECRET`; potem `npm run dev`.
 
+Co Supabase Auth zachowuje z ID tokenu suity, sprawdza `npm run db:check-identity` (stos uruchomiony z
+`SUPABASE_AUTH_EXTERNAL_KEYCLOAK_URL=http://host.docker.internal:8180/realms/suite`; skrypt sam stawia na porcie 8180
+jednorazowego wystawcę OIDC). CI robi to w jobie `db`. Wynik i to, co z niego wynika dla organizacji:
+`docs/plan-wielodostepnosc.md`, krok 1.
+
 ## Wdrożenie
 
 Sprintdeck działa na serwerze suity obok pozostałych aplikacji (`dbqm45/di-deploy`, usługa `sprintdeck` za Caddy),
