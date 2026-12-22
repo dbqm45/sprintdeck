@@ -49,27 +49,35 @@ Plan: dbqm45/pdi `docs/plan-pokoj-sprintdeck.md`. Bez tych ustawień wszystko dz
 anonimowym.
 
 - **Logowanie przez suitę** („Sign in with the suite”, `/auth/suite/login`): osoba loguje się w DI Identity (Keycloak,
-  realm `suite`, klient `sprintdeck`). Serwer sprintdecka prowadzi kod z PKCE, z zakresem `openid organization:*`, i przekazuje
-  ID token do Supabase Auth (`grant_type=id_token`, dostawca `keycloak`, `email_optional`). Powstaje nieanonimowy
-  użytkownik z nazwą z suity, bez e-maila. Strona główna pokazuje wtedy tę nazwę i „Sign out” (`SuiteAccount`), które kończy
-  tylko sesję Sprintdecka; sesja suity zostaje, jak w jej innych aplikacjach. Wchodzi tylko członek organizacji `SUITE_ORGANIZATION` z rolą
-  `sprintdeck:member` w tej organizacji; inni widzą powód. Rolę bierze się tylko z
-  `organization.<SUITE_ORGANIZATION>.resource_access.sprintdeck.roles` (role per organizacja, dbqm45/di-identity
-  `docs/plan-role-per-organizacja.md`, krok 6); zwykłego `resource_access` sprintdeck już nie czyta. Claim w postaci
-  listy aliasów potwierdza członkostwo, ale nie daje roli. Rola innej organizacji nie wpuszcza. Dlaczego nie zwykłe przekierowanie Supabase: prosi zawsze o zakres `email`,
-  którego realm tej aplikacji nie daje (DI3).
-- **Przełącznik aplikacji suity** (siatka w pasku, kontrakt di-contract 0.38.0, jak w DI Decision, DI Release,
-  DI Definition i DI Release Control): tylko dla osoby zalogowanej przez suitę. Przeglądarka pyta
-  `GET /api/suite/apps` ze swoim tokenem Supabase; serwer sprawdza w Supabase Auth, czyj to token (`sub` z tożsamości
-  `keycloak` tego wystawcy), i pyta DI Identity `GET <origin wystawcy>/api/suite/applications?organization=
-  <SUITE_ORGANIZATION>&sub=…` tokenem konta usługowego klienta `sprintdeck` (client_credentials; rola
-  `di-identity:applications-reader` z realmu di-identity, klient na liście `OIDC_SERVICE_CLIENTS`). Odpowiedź
-  sprawdza z kontraktem (`src/lib/suite/apps.ts`, wzorce porównuje z przypiętym
-  `src/lib/suite/contract/applications.v0.38.0.schema.json` test `apps.test.ts`), trzyma 5 minut (błąd 1 minutę),
-  nie loguje tokenów ani wartości. Bez logowania przez suitę, dla osoby spoza organizacji albo przy błędzie siatki nie
-  ma. Kafelki (`src/features/suite/suite-switcher.tsx`, `src/lib/suite/switcher.ts`): „Your apps” (ta aplikacja i te
-  z rolą i stroną), „More in the suite” (bez roli: „No access”, bez strony: „No page here”); znaki z
-  `src/design/marks/`.
+  realm `suite`, klient `sprintdeck`). Serwer sprintdecka prowadzi kod z PKCE, z zakresem `openid organization:*`, i
+  przekazuje ID token do Supabase Auth (`grant_type=id_token`, dostawca `keycloak`, `email_optional`). Powstaje
+  nieanonimowy użytkownik z nazwą z suity, bez e-maila. Strona główna pokazuje wtedy tę nazwę i „Sign out”
+  (`SuiteAccount`), które kończy tylko sesję Sprintdecka; sesja suity zostaje, jak w jej innych aplikacjach. Wchodzi
+  członek dowolnej organizacji z rolą `sprintdeck:member` w niej; inni widzą powód. Role bierze się tylko z
+  `organization.<alias>.resource_access.sprintdeck.roles` (role per organizacja, dbqm45/di-identity
+  `docs/plan-role-per-organizacja.md`, krok 6); zwykłego `resource_access` sprintdeck nie czyta, a claim w postaci listy
+  aliasów nie daje roli. Dlaczego nie zwykłe przekierowanie Supabase: prosi zawsze o zakres `email`, którego realm tej
+  aplikacji nie daje (DI3).
+- **Organizacje** (`docs/plan-wielodostepnosc.md`): Supabase Auth nie zachowuje claimu `organization`, więc zaraz po
+  logowaniu serwer podpisuje organizacje osoby z jej rolami (`src/lib/suite/org-credential.ts`, HMAC-SHA256 z
+  `SPRINTDECK_ORG_SECRET`, ważne 2 minuty) i przekazuje je bazie jej własną sesją (`set_suite_organizations`). Baza
+  sprawdza podpis sekretem z Vault i to, że poświadczenie należy do tej osoby, i trzyma organizacje 12 godzin. Osoba w
+  kilku organizacjach wybiera jedną obok swojej nazwy (wybór zostaje w przeglądarce); w niej powstają nowe pokoje i dla
+  niej jest siatka aplikacji. Do pokoju organizacji wchodzi tylko jej członek z rolą `member`; dla innych pokój nie
+  istnieje. `SPRINTDECK_ANONYMOUS_ROOMS=0` (czytane przy żądaniu) chowa formularz pokoju przed osobą bez organizacji i
+  proponuje logowanie przez suitę; bazę przełącza osobno `private.config.anonymous_rooms`.
+- **Przełącznik aplikacji suity** (siatka w pasku, kontrakt di-contract 0.38.0, jak w DI Decision, DI Release, DI
+  Definition i DI Release Control): tylko dla osoby zalogowanej przez suitę. Przeglądarka pyta (GET)
+  `/api/suite/apps?organization=<wybrana>` ze swoim tokenem Supabase (bez parametru: `SUITE_ORGANIZATION`); serwer
+  sprawdza w Supabase Auth, czyj to token (`sub` z tożsamości `keycloak` tego wystawcy), i pyta DI Identity (GET)
+  `<origin-wystawcy>/api/suite/applications?organization=<alias>&sub=…` (członkostwo rozstrzyga DI Identity) tokenem
+  konta usługowego klienta `sprintdeck` (client_credentials; rola `di-identity:applications-reader` z realmu
+  di-identity, klient na liście `OIDC_SERVICE_CLIENTS`). Odpowiedź sprawdza z kontraktem (`src/lib/suite/apps.ts`,
+  wzorce porównuje z przypiętym `src/lib/suite/contract/applications.v0.38.0.schema.json` test `apps.test.ts`), trzyma 5
+  minut (błąd 1 minutę), nie loguje tokenów ani wartości. Bez logowania przez suitę, dla osoby spoza organizacji albo
+  przy błędzie siatki nie ma. Kafelki (`src/features/suite/suite-switcher.tsx`, `src/lib/suite/switcher.ts`): „Your
+  apps” (ta aplikacja i te z rolą i stroną), „More in the suite” (bez roli: „No access”, bez strony: „No page here”);
+  znaki z `src/design/marks/`.
 - **Pokój z agendy „Discuss with team”** (`/from-pdi`): link z DI Decision niesie sprawy w części `#` adresu, podpisane
   HMAC-SHA256 wspólnym sekretem (`PDI_SPRINTDECK_SECRET`) i ważne do godziny. Serwer sprawdza podpis
   (`/api/pdi-agenda`, `src/lib/pdi-agenda.ts`). Osoba zalogowana przez suitę zostaje prowadzącą pokoju z talią
@@ -93,12 +101,14 @@ Lokalnie:
 2. `SUPABASE_AUTH_EXTERNAL_KEYCLOAK_URL=http://host.docker.internal:8180/realms/suite` i
    `SUPABASE_AUTH_EXTERNAL_KEYCLOAK_SECRET=<sekret klienta sprintdeck>` w środowisku, potem `npm run db:start`.
 3. W `.env.local`: `NEXT_PUBLIC_SUITE_SIGN_IN=1`, `SUITE_ISSUER` (ten sam adres), `SUITE_CLIENT_SECRET`,
-   `SUITE_ORGANIZATION`, `PDI_SPRINTDECK_SECRET`; potem `npm run dev`.
+   `SUITE_ORGANIZATION` (organizacja wybierana na start), `SPRINTDECK_ORG_SECRET` (lokalnie wartość z `.env.example`,
+   ta sama co w `supabase/seed.sql`), `PDI_SPRINTDECK_SECRET`; potem `npm run dev`.
 
 Co Supabase Auth zachowuje z ID tokenu suity, sprawdza `npm run db:check-identity` (stos uruchomiony z
 `SUPABASE_AUTH_EXTERNAL_KEYCLOAK_URL=http://host.docker.internal:8180/realms/suite`; skrypt sam stawia na porcie 8180
-jednorazowego wystawcę OIDC). CI robi to w jobie `db`. Wynik i to, co z niego wynika dla organizacji:
-`docs/plan-wielodostepnosc.md`, krok 1.
+jednorazowego wystawcę OIDC). Ten sam skrypt podpisuje poświadczenie organizacji kodem serwera i sprawdza, że baza je
+przyjmuje, a cudze odrzuca. CI robi to w jobie `db`. Wynik i to, co z niego wynika dla organizacji:
+`docs/plan-wielodostepnosc.md`, kroki 1 i 3.
 
 ## Wdrożenie
 
@@ -122,8 +132,10 @@ z bazą w projekcie Supabase Cloud.
   opcjonalnie `NEXT_PUBLIC_TURNSTILE_SITE_KEY` i `NEXT_PUBLIC_PDI_URL`. Logowanie przez suitę jest w obrazie włączone.
   Pull request buduje i sprawdza obraz tak samo, ale go nie publikuje.
 - **Serwer:** di-deploy przypina `SPRINTDECK_TAG=sha-<commit>` i daje kontenerowi resztę ustawień, czytanych przy
-  starcie: `SUITE_ISSUER`, `SUITE_CLIENT_SECRET`, `SUITE_ORGANIZATION`, `SPRINTDECK_PUBLIC_URL`, `PDI_SPRINTDECK_SECRET`
-  (README di-deploy, „Sprintdeck”). `/api/health` odpowiada `{"ok":true}`.
+  starcie: `SUITE_ISSUER`, `SUITE_CLIENT_SECRET`, `SUITE_ORGANIZATION`, `SPRINTDECK_ORG_SECRET` (bez niego logowanie
+  przez suitę kończy się błędem), `SPRINTDECK_ANONYMOUS_ROOMS`, `SPRINTDECK_PUBLIC_URL`, `PDI_SPRINTDECK_SECRET` (README
+  di-deploy, „Sprintdeck”). Migracja organizacji musi być w projekcie Supabase przed tym obrazem. `/api/health`
+  odpowiada `{"ok":true}`.
 
 Lokalnie obraz: `docker build --build-arg NEXT_PUBLIC_SUPABASE_URL=… --build-arg NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=… .`
 Tryb `standalone` Next.js włącza tylko `Dockerfile` (`SPRINTDECK_STANDALONE=1`), więc `next start` lokalnie i w testach

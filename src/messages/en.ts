@@ -123,6 +123,8 @@ export const en = {
       linkPlaceholder: "Paste a room link or code",
       join: "Join",
       invalidLink: "That doesn't look like a room link.",
+      forOrganization: "For",
+      organizationOnly: "Rooms here belong to an organization. Sign in with the suite to start one.",
     },
     steps: [
       {
@@ -292,7 +294,7 @@ export const en = {
     },
     errors: {
       not_authenticated: "Your session expired. Reload the page.",
-      room_not_found: "This room doesn't exist.",
+      room_not_found: "This room doesn't exist, or it belongs to an organization you're not signed in to.",
       not_a_member: "Join the room first.",
       not_host: "Only the host can do that.",
       room_closed: "This session has ended.",
@@ -317,6 +319,8 @@ export const en = {
       round_in_progress: "Finish the current round first.",
       observers_cannot_vote: "Observers don't vote — switch to Vote first.",
       room_full: "This room is full (50 people).",
+      organization_required: "Sign in with the suite to start a room for your organization.",
+      not_in_organization: "You are not a member of that organization in Sprintdeck. Sign in again with the suite.",
       captcha_failed: "The human check failed or expired. Try again.",
       offline: "You're offline. The room catches up as soon as you're back — then try again.",
       unknown: "Something went wrong. Try again.",
@@ -326,6 +330,7 @@ export const en = {
     signIn: "Sign in with the suite",
     signedInAs: "Signed in with the suite as",
     signOut: "Sign out",
+    organization: "Organization",
     switcher: {
       label: "DI Suite applications",
       title: "DI Suite",
@@ -338,8 +343,8 @@ export const en = {
     signingIn: "Signing you in…",
     tryAgain: "Try again",
     refused: {
-      "not-member": "Your suite account is not a member of the organization that uses this Sprintdeck.",
-      "no-role": "Your suite account has no role in Sprintdeck. Ask your administrator for the role member.",
+      "not-member": "Your suite account is not a member of any organization.",
+      "no-role": "Your suite account has no role in Sprintdeck in any of your organizations. Ask your administrator for the role member.",
       failed: "The suite sign-in did not work. Try again.",
     } as Record<string, string>,
   },

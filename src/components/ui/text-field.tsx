@@ -13,7 +13,7 @@ interface FieldProps {
   hideLabel?: boolean;
 }
 
-const inputClasses = (error: boolean, mono: boolean | undefined) =>
+export const inputClasses = (error: boolean, mono: boolean | undefined) =>
   cx(
     "w-full rounded-md border bg-card px-3.5 text-body text-ink outline-none transition-[border-color,box-shadow]",
     "placeholder:text-muted focus:border-focus focus:shadow-[0_0_0_3px_var(--violet-soft)] focus-visible:outline-none",

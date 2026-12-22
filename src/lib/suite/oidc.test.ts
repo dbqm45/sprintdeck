@@ -7,6 +7,7 @@ const CFG: SuiteConfig = {
   clientId: "sprintdeck",
   clientSecret: "secret",
   organization: "acme",
+  orgSecret: "local-only-sprintdeck-org-secret-not-for-production",
   supabaseUrl: "http://127.0.0.1:54321",
   supabaseKey: "sb_publishable_x",
 };
@@ -15,18 +16,24 @@ const jwt = (claims: Record<string, unknown>) =>
   `x.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.y`;
 
 describe("suite sign-in (dbqm45/pdi docs/plan-pokoj-sprintdeck.md)", () => {
-  it("is on only with the issuer, the client secret, the organization and Supabase", () => {
+  it("is on only with the issuer, the client secret, the organization secret and Supabase", () => {
     expect(suiteConfig({})).toBeNull();
     const env = {
       SUITE_ISSUER: "http://host.docker.internal:8180/realms/suite/",
       SUITE_CLIENT_SECRET: "secret",
       SUITE_ORGANIZATION: "acme",
+      SPRINTDECK_ORG_SECRET: "local-only-sprintdeck-org-secret-not-for-production",
       NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_x",
     };
     expect(suiteConfig(env)).toEqual(CFG);
     expect(() => suiteConfig({ ...env, SUITE_ISSUER: "http://id.example.com/realms/suite" })).toThrow(/https/);
-    expect(() => suiteConfig({ ...env, SUITE_ORGANIZATION: "" })).toThrow(/SUITE_ORGANIZATION/);
+    // SUITE_ORGANIZATION is only the organization chosen first now.
+    expect(suiteConfig({ ...env, SUITE_ORGANIZATION: "" })).toEqual({ ...CFG, organization: "" });
+    expect(() => suiteConfig({ ...env, SUITE_ORGANIZATION: "Acme Inc" })).toThrow(/alias/);
+    // Only the callback needs the organization secret: without it the rest of the suite sign-in still answers.
+    expect(suiteConfig({ ...env, SPRINTDECK_ORG_SECRET: undefined })).toEqual({ ...CFG, orgSecret: "" });
+    expect(() => suiteConfig({ ...env, SPRINTDECK_ORG_SECRET: "short" })).toThrow(/32/);
   });
 
   it("asks Keycloak for the code with PKCE, scope openid organization:* and the hash of the nonce", () => {
@@ -48,54 +55,43 @@ describe("suite sign-in (dbqm45/pdi docs/plan-pokoj-sprintdeck.md)", () => {
     expect(safeNext(null)).toBe("/");
   });
 
-  it("lets in a member of the organization with the role member, and says why not otherwise", () => {
-    const ok = { organization: { acme: { resource_access: { sprintdeck: { roles: ["member"] } } } }, name: "Ola Test" };
-    expect(checkClaims(decodeClaims(jwt(ok)), CFG)).toEqual({ ok: true, name: "Ola Test" });
-    expect(checkClaims({ ...ok, organization: ["other"] }, CFG)).toEqual({ ok: false, reason: "not-member" });
+  it("lets in a person with the role member in some organization, and says why not otherwise", () => {
+    const ok = { sub: "kc-1", organization: { acme: { resource_access: { sprintdeck: { roles: ["member"] } } } }, name: "Ola Test" };
+    expect(checkClaims(decodeClaims(jwt(ok)), CFG)).toEqual({ ok: true, name: "Ola Test", sub: "kc-1", organizations: { acme: ["member"] }, members: ["acme"] });
+    expect(checkClaims({ ...ok, organization: [] }, CFG)).toEqual({ ok: false, reason: "not-member" });
+    expect(checkClaims({ ...ok, organization: ["other"] }, CFG)).toEqual({ ok: false, reason: "no-role" });
     expect(checkClaims({ ...ok, organization: { acme: { resource_access: {} } } }, CFG)).toEqual({ ok: false, reason: "no-role" });
-    expect(checkClaims({ ...ok, name: undefined, preferred_username: "ola" }, CFG)).toEqual({ ok: true, name: "ola" });
+    expect(checkClaims({ ...ok, name: undefined, preferred_username: "ola" }, CFG)).toMatchObject({ ok: true, name: "ola" });
+    expect(checkClaims({ ...ok, sub: undefined }, CFG)).toEqual({ ok: false, reason: "no-role" });
   });
 
   describe("roles per organization (dbqm45/di-identity docs/plan-role-per-organizacja.md)", () => {
     const nested = (roles: unknown) => ({ resource_access: { sprintdeck: { roles } }, groups: ["/sprintdeck/member"] });
 
-    it("reads the organization claim as an object keyed by alias and the role nested under the configured organization", () => {
-      const claims = { organization: { acme: nested(["member"]) }, name: "Ola Test" };
-      expect(checkClaims(decodeClaims(jwt(claims)), CFG)).toEqual({ ok: true, name: "Ola Test" });
-      expect(checkClaims({ ...claims, organization: { other: nested(["member"]) } }, CFG)).toEqual({ ok: false, reason: "not-member" });
+    it("takes every organization with a role of this client, and enters only those with member", () => {
+      const claims = { sub: "kc-1", organization: { acme: nested(["member"]), globex: nested(["viewer"]), initech: { groups: [] } } };
+      expect(checkClaims(claims, CFG)).toMatchObject({ ok: true, organizations: { acme: ["member"], globex: ["viewer"] }, members: ["acme"] });
     });
 
-    it("never takes a role of another organization", () => {
-      const claims = { organization: { acme: { groups: [] }, globex: nested(["member"]) }, name: "Ola Test" };
-      expect(checkClaims(claims, CFG)).toEqual({ ok: false, reason: "no-role" });
-      expect(checkClaims({ ...claims, organization: { acme: nested(["viewer"]), globex: nested(["member"]) } }, CFG)).toEqual({ ok: false, reason: "no-role" });
+    it("lets in a person who is a member in two organizations", () => {
+      const claims = { sub: "kc-1", organization: { globex: nested(["member"]), acme: nested(["member"]) } };
+      expect(checkClaims(claims, CFG)).toMatchObject({ ok: true, members: ["acme", "globex"] });
     });
 
-    it("refuses a member role in acme only when globex is configured", () => {
-      const claims = { organization: { acme: nested(["member"]), globex: { groups: [] } }, name: "Ola Test" };
-      expect(checkClaims(claims, { ...CFG, organization: "globex" })).toEqual({ ok: false, reason: "no-role" });
-      expect(checkClaims({ ...claims, organization: { acme: nested(["member"]) } }, { ...CFG, organization: "globex" })).toEqual({ ok: false, reason: "not-member" });
-    });
-
-    it("lets in a person in two organizations with the role in the configured one", () => {
-      expect(checkClaims({ organization: { globex: { groups: [] }, acme: nested(["member"]) }, name: "Ola Test" }, CFG)).toEqual({ ok: true, name: "Ola Test" });
-    });
-
-    it("never reads the top-level roles (the transition is over)", () => {
-      const top = { resource_access: { sprintdeck: { roles: ["member"] } }, name: "Ola Test" };
+    it("never reads the top-level roles", () => {
+      const top = { sub: "kc-1", resource_access: { sprintdeck: { roles: ["member"] } }, name: "Ola Test" };
       expect(checkClaims({ ...top, organization: ["acme"] }, CFG)).toEqual({ ok: false, reason: "no-role" });
-      expect(checkClaims({ ...top, organization: ["globex", "acme"] }, CFG)).toEqual({ ok: false, reason: "no-role" });
       expect(checkClaims({ ...top, organization: { acme: { groups: [] } } }, CFG)).toEqual({ ok: false, reason: "no-role" });
       expect(checkClaims({ ...top, organization: { acme: nested([]) } }, CFG)).toEqual({ ok: false, reason: "no-role" });
     });
 
     it("refuses unexpected shapes instead of trusting them", () => {
-      expect(checkClaims({ organization: "acme", resource_access: { sprintdeck: { roles: ["member"] } } }, CFG)).toEqual({ ok: false, reason: "not-member" });
-      expect(checkClaims({ organization: null }, CFG)).toEqual({ ok: false, reason: "not-member" });
-      expect(checkClaims({ organization: { acme: "member" } }, CFG)).toEqual({ ok: false, reason: "no-role" });
-      expect(checkClaims({ organization: { acme: { resource_access: { sprintdeck: { roles: "member" } } } } }, CFG)).toEqual({ ok: false, reason: "no-role" });
-      expect(checkClaims({ organization: { acme: { resource_access: [] } }, resource_access: { sprintdeck: { roles: [1] } } }, CFG)).toEqual({ ok: false, reason: "no-role" });
-      expect(checkClaims({ organization: { acme: { resource_access: { sprintdeck: { roles: [1] } } } } }, CFG)).toEqual({ ok: false, reason: "no-role" });
+      expect(checkClaims({ sub: "kc-1", organization: "acme", resource_access: { sprintdeck: { roles: ["member"] } } }, CFG)).toEqual({ ok: false, reason: "not-member" });
+      expect(checkClaims({ sub: "kc-1", organization: null }, CFG)).toEqual({ ok: false, reason: "not-member" });
+      expect(checkClaims({ sub: "kc-1", organization: { acme: "member" } }, CFG)).toEqual({ ok: false, reason: "no-role" });
+      expect(checkClaims({ sub: "kc-1", organization: { acme: { resource_access: { sprintdeck: { roles: "member" } } } } }, CFG)).toEqual({ ok: false, reason: "no-role" });
+      expect(checkClaims({ sub: "kc-1", organization: { acme: { resource_access: { sprintdeck: { roles: [1] } } } } }, CFG)).toEqual({ ok: false, reason: "no-role" });
+      expect(checkClaims({ sub: "kc-1", organization: { "Not An Alias": nested(["member"]) } }, CFG)).toEqual({ ok: false, reason: "no-role" });
     });
   });
 });

@@ -142,7 +142,7 @@ jobs:
       - name: Smoke test
         run: |
           docker run -d --name app -p 127.0.0.1:3000:3000 -e SUITE_ISSUER=https://id.smoke.invalid/realms/suite \
-            -e SUITE_CLIENT_SECRET=smoke -e SUITE_ORGANIZATION=smoke \
+            -e SUITE_CLIENT_SECRET=smoke -e SUITE_ORGANIZATION=smoke -e SPRINTDECK_ORG_SECRET=smoke-only-organization-secret-0123456789 \
             -e SPRINTDECK_PUBLIC_URL=https://sprintdeck.smoke.invalid sprintdeck:candidate
           for _ in $(seq 1 30); do
             health=$(curl -s http://127.0.0.1:3000/api/health || true)

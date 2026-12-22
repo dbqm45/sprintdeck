@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { analyzeRound } from "@/lib/consensus";
 import { FIBONACCI_DECK } from "@/lib/deck";
 import { buttonClasses } from "@/components/ui/button";
@@ -16,7 +17,16 @@ import { en } from "@/messages/en";
 
 const t = en.landing;
 
-export default function Home() {
+const signInOffered = process.env.NEXT_PUBLIC_SUITE_SIGN_IN === "1";
+
+// The page waits for the request (SPRINTDECK_ANONYMOUS_ROOMS is set where the image runs, not where it is built) rather
+// than streaming the room form into a Suspense fallback: swapping the fallback for the real form would remount it and
+// drop what someone had already typed.
+export const instant = false;
+
+export default async function Home() {
+  await connection();
+  const anonymousRooms = process.env.SPRINTDECK_ANONYMOUS_ROOMS !== "0";
   // A real round run through the engine — the landing shows what it does, not an illustration.
   const preview = parseVotes(t.preview.votes, FIBONACCI_DECK);
   const analysis = analyzeRound(preview.votes, FIBONACCI_DECK);
@@ -27,7 +37,7 @@ export default function Home() {
       <nav className="flex h-16 items-center justify-between">
         <Wordmark narrow />
         <div className="flex items-center gap-1.5 sm:gap-2">
-          <SuiteAccount signInOffered={process.env.NEXT_PUBLIC_SUITE_SIGN_IN === "1"} />
+          <SuiteAccount signInOffered={signInOffered} />
           <Link href="/simulator" className={buttonClasses({ variant: "outline", className: "max-sm:px-3" })}>
             {t.nav.simulator}
           </Link>
@@ -64,7 +74,7 @@ export default function Home() {
 
         <Panel>
           <PanelSection className="p-8">
-            <CreateRoomForm />
+            <CreateRoomForm anonymousRooms={anonymousRooms} signInOffered={signInOffered} />
           </PanelSection>
         </Panel>
       </div>

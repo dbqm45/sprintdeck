@@ -158,6 +158,16 @@ describe("SuiteApps", () => {
     expect(await new SuiteApps(config, { fetch: network({}).fetch }).forAccessToken("")).toBeNull();
   });
 
+  it("asks for the chosen organization and keeps each organization's list apart", async () => {
+    const net = network({ apps: [{ status: 200, body: list({ organization: "globex" }) }, { status: 200, body: list() }] });
+    const apps = new SuiteApps(config, { fetch: net.fetch });
+    expect((await apps.forAccessToken("t", "globex"))?.organization).toBe("globex");
+    expect(net.calls.at(-1)?.url).toContain("organization=globex&");
+    expect((await apps.forPerson(SUB))?.organization).toBe("acme");
+    expect(net.count("/applications")).toBe(2);
+    expect(await apps.forPerson(SUB, "Not An Alias")).toBeNull();
+  });
+
   it("tries once more with a new service token after a 401", async () => {
     const net = network({ apps: [{ status: 401, body: {} }, { status: 200, body: list() }] });
     expect(await new SuiteApps(config, { fetch: net.fetch }).forPerson(SUB)).not.toBeNull();
