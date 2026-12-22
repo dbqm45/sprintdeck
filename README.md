@@ -110,6 +110,10 @@ z bazą w projekcie Supabase Cloud.
   → logowanie anonimowe i dostawca Keycloak (Client ID `sprintdeck`, sekret klienta z suity, Realm URL
   `https://<domena DI Identity>/realms/suite`, „Allow users without an email”); URL Configuration → Site URL = adres
   Sprintdecka; Realtime → Settings → bez publicznego dostępu (pokój używa tylko kanałów prywatnych).
+- **Organizacje** (`docs/plan-wielodostepnosc.md`): `db push` nie wgrywa `supabase/seed.sql` (lokalny sekret).
+  Projekt dostaje własny sekret w Vault (`sprintdeck_org_secret`, ta sama wartość co `SPRINTDECK_ORG_SECRET` serwera),
+  a stare pokoje osób z suity przenosi do organizacji jednorazowo `select private.assign_suite_rooms('<alias>');`
+  w SQL Editor. `update private.config set anonymous_rooms = false;` wyłącza nowe pokoje bez organizacji.
 - **Obraz:** po każdym merge'u do `main` job `image` (`.github/workflows/ci.yml`), gdy przeszły check, db, e2e i qa,
   buduje `Dockerfile` i publikuje
   `ghcr.io/dbqm45/sprintdeck:sha-<commit>` (i `:latest`). Next.js wpisuje `NEXT_PUBLIC_*` w kod przy budowaniu,

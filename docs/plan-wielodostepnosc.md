@@ -1,8 +1,8 @@
 # Sprintdeck dla wielu firm (wielodostępność): plan
 
-Stan: 2026-12-22, plan przyjęty (decyzje 2 i 3 potwierdził właściciel 2026-12-22), krok 1 zrobiony. Źródło: dbqm45/pdi
-`docs/plan-pilot-uzytkownikow.md`, decyzja 5 (wielodostępność w każdej aplikacji, jedna instalacja, organizacja z
-tokenu, test izolacji w CI) i etap 1, punkt 1 (Sprintdeck jako pierwsza aplikacja).
+Stan: 2026-12-22, plan przyjęty (decyzje 2 i 3 potwierdził właściciel 2026-12-22), kroki 1 i 2 zrobione. Źródło:
+dbqm45/pdi `docs/plan-pilot-uzytkownikow.md`, decyzja 5 (wielodostępność w każdej aplikacji, jedna instalacja,
+organizacja z tokenu, test izolacji w CI) i etap 1, punkt 1 (Sprintdeck jako pierwsza aplikacja).
 
 ## Po co
 
@@ -66,21 +66,25 @@ Każdy krok to osobny PR po sygnale właściciela.
    OIDC z prawdziwie podpisanym ID tokenem z claimem `organization` (osoby w realmie suity nie mają haseł, więc
    logowanie przez Keycloak nie daje się zautomatyzować). Claim nie jest zachowany, `identity_data` nie odświeża się
    przy kolejnym logowaniu, `provider_id` = `sub`. Wybrany zapas z decyzji 4. Skrypt sprawdzenia działa w CI.
-2. **Baza** (nowa migracja, bez zmiany zastosowanych):
-   - `rooms.organization text null` (alias jak w kontrakcie), indeks;
-   - `public.set_suite_organizations(p_credential)` i `private.user_organizations` (decyzja 4), sekret w Vault
-     (lokalnie zapisuje go `npm run db:env`);
-   - `private.user_roles(p_org)`: role osoby w organizacji z `private.user_organizations`, nie starsze niż 12 godzin;
-     `private.can_enter(room)`: pokój bez organizacji albo członek z rolą `member`;
-   - `create_room(..., p_organization)`: organizacja tylko taka, w której osoba ma rolę; bez sesji suity tylko pokój
-     anonimowy;
-   - `get_room_preview`, `join_room`, `claim_host`, `get_room_state`, `get_item_refs`: pokój organizacji poza
-     `can_enter` = „nie ma takiego pokoju”; `is_room_member` także sprawdza `can_enter`, więc RLS i Realtime odcinają
-     osobę, która straciła rolę;
-   - istniejące pokoje, których właściciel logował się przez suitę, dostają `SUITE_ORGANIZATION` (parametr migracji
-     ustawiany przy `db push`); anonimowe zostają bez organizacji;
-   - testy pgTAP izolacji: osoba z organizacji B nie widzi podglądu, stanu, zadań, głosów ani zdarzeń Realtime pokoju A,
-     nie dołącza, nie głosuje, nie przejmuje prowadzenia; osoba bez roli tak samo; osoba z rolą wchodzi.
+2. **Baza** — zrobione 2026-12-22, migracja `20261222120000_organizations.sql`:
+   - `rooms.organization` (alias jak w kontrakcie, `null` = pokój bez organizacji), indeks;
+   - `public.set_suite_organizations(p_credential)` (decyzja 4) zapisuje `private.user_organizations`, sekret
+     `sprintdeck_org_secret` w Vault (lokalnie z `supabase/seed.sql`; `db push` seeda nie wgrywa);
+     `public.get_my_organizations()` daje organizacje osoby, które jeszcze obowiązują;
+   - `private.user_roles(p_org)` (nie starsze niż 12 godzin) i `private.can_enter(room)`: pokój bez organizacji albo
+     członek z rolą `member`;
+   - `create_room(..., p_organization)`: organizacja tylko taka, w której osoba ma rolę `member`; bez organizacji tylko
+     gdy `private.config.anonymous_rooms` (domyślnie tak; na serwerze suity wyłączane w kroku 6, decyzja 3);
+   - `get_room_preview` i `join_room` sprawdzają `can_enter` same, a pozostałe funkcje przez `require_participant`:
+     pokój organizacji poza `can_enter` = „nie ma takiego pokoju”; `is_room_member` także sprawdza `can_enter`, więc
+     RLS i Realtime odcinają osobę, która straciła rolę albo której organizacje są starsze niż 12 godzin;
+   - istniejące pokoje osób zalogowanych przez suitę przenosi do organizacji jednorazowo
+     `private.assign_suite_rooms('<alias>')` (tylko właściciel, w SQL Editor); anonimowe zostają bez organizacji;
+   - `supabase/tests/organizations.test.sql` (45 testów pgTAP): poświadczenia (zły klucz, przeterminowane, cudze,
+     sesja anonimowa, zły alias lub rola) oraz izolacja (inna organizacja i osoba bez roli nie widzą podglądu, stanu ani
+     odnośników zadań, nie dołączają, nie przejmują prowadzenia linkiem prowadzącego; osoba, która straciła rolę, nie
+     czyta pokoju, jego kanału ani nie głosuje).
+   Migracja jest zgodna wstecz: bez organizacji w wywołaniu pokoje działają jak dotąd.
 3. **Serwer i strona**:
    - logowanie przez suitę wpuszcza członka dowolnej organizacji z rolą `sprintdeck:member` (lista z claimu
      `organization`), poświadczenie organizacji po logowaniu (decyzja 4), wybór organizacji (decyzja 5);
@@ -92,10 +96,12 @@ Każdy krok to osobny PR po sygnale właściciela.
    (pdi, etap 1 punkt 5 planu pilotu) organizacją agendy jest `PDI_SUITE_ORGANIZATION`. Zmiana formatu linku idzie
    razem w pdi i Sprintdecku (wersja w podpisanym ładunku, stary format odrzucany po wdrożeniu obu).
 5. **Scenariusze qa**: pokój organizacji i odmowa dla innej, w `qa/scenarios/`, z wynikami w DI Quality.
-6. **Wdrożenie**: sekret `SPRINTDECK_ORG_SECRET` w Vault projektu Supabase i w `env/sprintdeck.env` na serwerze
-   **[właściciel]**; `npx supabase db push --remote` z parametrem organizacji istniejących pokoi **[właściciel]**, obraz
-   przez CI, `SPRINTDECK_TAG` i `SPRINTDECK_ANONYMOUS_ROOMS=0` w di-deploy osobnym PR-em, Deploy z akceptacją
-   w środowisku `prod`, wpis w `suite.yaml`; w DI Identity Sprintdeck włączony dla organizacji firm z pilota.
+6. **Wdrożenie**: migracja z kroku 2 trafia do projektu Supabase (`npx supabase db push --remote`) **[właściciel]**
+   wcześniej, bo jest zgodna wstecz, i musi tam być przed serwerem z kroku 3; sekret `SPRINTDECK_ORG_SECRET` w Vault
+   projektu i w `env/sprintdeck.env` na serwerze **[właściciel]**; `select private.assign_suite_rooms('<alias>')` i
+   `update private.config set anonymous_rooms = false` w SQL Editor **[właściciel]**; obraz przez CI, `SPRINTDECK_TAG` i
+   `SPRINTDECK_ANONYMOUS_ROOMS=0` w di-deploy osobnym PR-em, Deploy z akceptacją w środowisku `prod`, wpis w
+   `suite.yaml`; w DI Identity Sprintdeck włączony dla organizacji firm z pilota.
 7. **Dokumentacja**: README (sekcja o organizacjach), rozdział Sprintdecka w instrukcji użytkownika.
 
 ## Czego nie robi

@@ -12,6 +12,8 @@ if (!status.API_URL || !status.PUBLISHABLE_KEY) {
 }
 writeFileSync(
   ".env.local",
-  `NEXT_PUBLIC_SUPABASE_URL=${status.API_URL}\nNEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${status.PUBLISHABLE_KEY}\n`,
+  `NEXT_PUBLIC_SUPABASE_URL=${status.API_URL}\nNEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${status.PUBLISHABLE_KEY}\n` +
+    // The local stack's Vault secret for organization credentials (supabase/seed.sql), never a real one.
+    "SPRINTDECK_ORG_SECRET=local-only-sprintdeck-org-secret-not-for-production\n",
 );
 console.log("Wrote .env.local for", status.API_URL);
