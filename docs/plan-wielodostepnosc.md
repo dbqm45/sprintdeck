@@ -1,8 +1,8 @@
 # Sprintdeck dla wielu firm (wielodostępność): plan
 
-Stan: 2026-12-22, plan do przyjęcia. Źródło: dbqm45/pdi `docs/plan-pilot-uzytkownikow.md`, decyzja 5 (wielodostępność
-w każdej aplikacji, jedna instalacja, organizacja z tokenu, test izolacji w CI) i etap 1, punkt 1 (Sprintdeck jako
-pierwsza aplikacja).
+Stan: 2026-12-22, plan przyjęty (decyzje 2 i 3 potwierdził właściciel 2026-12-22). Źródło: dbqm45/pdi
+`docs/plan-pilot-uzytkownikow.md`, decyzja 5 (wielodostępność w każdej aplikacji, jedna instalacja, organizacja z
+tokenu, test izolacji w CI) i etap 1, punkt 1 (Sprintdeck jako pierwsza aplikacja).
 
 ## Po co
 
@@ -31,10 +31,10 @@ głosy, notatki) i jedną bazę z RLS.
 1. **Pokój należy do organizacji albo do nikogo.** Pokój założony przez osobę zalogowaną przez suitę dostaje
    organizację (alias) na stałe; pokój anonimowy ma `organization = null` i działa jak dziś.
 2. **Do pokoju organizacji wchodzi tylko jej członek z rolą `sprintdeck:member`**, zalogowany przez suitę.
-   Rekomendacja, do potwierdzenia przez właściciela; wariant: gość z linkiem tylko, gdy prowadzący pokoju na to
+   Decyzja właściciela 2026-12-22; wariant na później: gość z linkiem tylko, gdy prowadzący pokoju na to
    pozwoli (przełącznik w pokoju), jako osobny krok później. Osoba spoza organizacji dostaje tę samą odpowiedź co przy
    pokoju, który nie istnieje (bez zdradzania, że pokój jest).
-3. **Pokoje anonimowe na serwerze suity wyłączone** (rekomendacja, do potwierdzenia): ustawienie
+3. **Pokoje anonimowe na serwerze suity wyłączone** (decyzja właściciela 2026-12-22): ustawienie
    `SPRINTDECK_ANONYMOUS_ROOMS=0` chowa zakładanie pokoju bez logowania i każe się zalogować; lokalnie i w testach
    zostają. Symulator na stronie głównej zostaje (nie zapisuje danych).
 4. **Organizacja tylko z zaufanego źródła.** Baza bierze listę organizacji i ról osoby z danych tożsamości `keycloak`,
@@ -92,6 +92,5 @@ Każdy krok to osobny PR po sygnale właściciela.
 
 ## Otwarte
 
-- Decyzje 2 i 3: właściciel.
 - Usunięcie organizacji (etap 2 planu pilotu): funkcja usuwająca pokoje organizacji, uruchamiana przez właściciela;
   przy kroku 2 albo osobno.
