@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { connection } from "next/server";
+import { Suspense } from "react";
 import { analyzeRound } from "@/lib/consensus";
 import { FIBONACCI_DECK } from "@/lib/deck";
 import { buttonClasses } from "@/components/ui/button";
@@ -16,6 +18,14 @@ import { en } from "@/messages/en";
 
 const t = en.landing;
 
+const signInOffered = process.env.NEXT_PUBLIC_SUITE_SIGN_IN === "1";
+
+/** The room form with SPRINTDECK_ANONYMOUS_ROOMS read at request time: it is set where the image runs, not where it is built. */
+async function RoomForm() {
+  await connection();
+  return <CreateRoomForm anonymousRooms={process.env.SPRINTDECK_ANONYMOUS_ROOMS !== "0"} signInOffered={signInOffered} />;
+}
+
 export default function Home() {
   // A real round run through the engine — the landing shows what it does, not an illustration.
   const preview = parseVotes(t.preview.votes, FIBONACCI_DECK);
@@ -27,7 +37,7 @@ export default function Home() {
       <nav className="flex h-16 items-center justify-between">
         <Wordmark narrow />
         <div className="flex items-center gap-1.5 sm:gap-2">
-          <SuiteAccount signInOffered={process.env.NEXT_PUBLIC_SUITE_SIGN_IN === "1"} />
+          <SuiteAccount signInOffered={signInOffered} />
           <Link href="/simulator" className={buttonClasses({ variant: "outline", className: "max-sm:px-3" })}>
             {t.nav.simulator}
           </Link>
@@ -64,7 +74,9 @@ export default function Home() {
 
         <Panel>
           <PanelSection className="p-8">
-            <CreateRoomForm />
+            <Suspense fallback={<CreateRoomForm signInOffered={signInOffered} />}>
+              <RoomForm />
+            </Suspense>
           </PanelSection>
         </Panel>
       </div>

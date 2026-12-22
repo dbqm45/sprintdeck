@@ -108,8 +108,11 @@ export class SuiteApps {
     this.applicationsUrl = `${new URL(config.issuer).origin}/api/suite/applications`;
   }
 
-  /** The list for the holder of a Supabase access token, or null (not a suite person, not a member, or a failure). */
-  async forAccessToken(accessToken: string): Promise<SuiteAppsList | null> {
+  /**
+   * The list for the holder of a Supabase access token in an organization (default SUITE_ORGANIZATION), or null (not a
+   * suite person, not a member of that organization, or a failure). The identity service itself says who is a member.
+   */
+  async forAccessToken(accessToken: string, organization = this.config.organization): Promise<SuiteAppsList | null> {
     if (!accessToken || accessToken.length > 4096) return null;
     let sub: string | null;
     try {
@@ -118,14 +121,14 @@ export class SuiteApps {
       this.log(err instanceof SuiteAppsError ? err.message : `${(err as Error)?.name ?? "error"}: Supabase Auth is not reachable`);
       return null;
     }
-    return sub ? this.forPerson(sub) : null;
+    return sub ? this.forPerson(sub, organization) : null;
   }
 
-  /** The person's list in SUITE_ORGANIZATION, or null (a bad sub, not a member, or a failure). */
-  async forPerson(sub: string): Promise<SuiteAppsList | null> {
-    const organization = this.config.organization;
+  /** The person's list in an organization (default SUITE_ORGANIZATION), or null (a bad sub, not a member, or a failure). */
+  async forPerson(sub: string, organization = this.config.organization): Promise<SuiteAppsList | null> {
     if (!ORGANIZATION.test(organization) || !SUB.test(sub)) return null;
-    const hit = this.cache.get(sub);
+    const key = `${organization} ${sub}`;
+    const hit = this.cache.get(key);
     if (hit && this.now() < hit.until) return hit.value;
     let value: SuiteAppsList | null = null;
     let ttl = SUITE_APPS_CACHE_MS;
@@ -136,7 +139,7 @@ export class SuiteApps {
       this.log(err instanceof SuiteAppsError ? err.message : `${(err as Error)?.name ?? "error"}: the identity service is not reachable`);
     }
     if (this.cache.size >= MAX_PEOPLE) this.cache.delete(this.cache.keys().next().value!);
-    this.cache.set(sub, { value, until: this.now() + ttl });
+    this.cache.set(key, { value, until: this.now() + ttl });
     return value;
   }
 

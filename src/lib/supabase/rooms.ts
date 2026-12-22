@@ -124,6 +124,8 @@ export type RoomErrorCode =
   | "round_not_voting"
   | "round_in_progress"
   | "observers_cannot_vote"
-  | "room_full";
+  | "room_full"
+  | "organization_required"
+  | "not_in_organization";
 
 export const roomChannel = (roomId: string) => `room:${roomId}`;

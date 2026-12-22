@@ -54,8 +54,8 @@ głosy, notatki) i jedną bazę z RLS.
    - `scripts/check-suite-identity.mjs` (`npm run db:check-identity`, w CI w jobie `db`) pilnuje założenia
      o `provider_id` i pokazuje, czy Supabase Auth zaczął zachowywać claim.
 5. **Osoba w kilku organizacjach wybiera organizację** na stronie głównej (lista organizacji, w których ma rolę),
-   zapamiętaną w ciasteczku; pokój dostaje organizację z chwili założenia, a menu suity pokazuje aplikacje tej
-   organizacji. `SUITE_ORGANIZATION` przestaje ograniczać logowanie; zostaje jako organizacja domyślna (pierwsza na
+   zapamiętaną w przeglądarce (krok 3); pokój dostaje organizację z chwili założenia, a menu suity pokazuje aplikacje
+   tej organizacji. `SUITE_ORGANIZATION` przestaje ograniczać logowanie; zostaje jako organizacja domyślna (pierwsza na
    liście) i jako organizacja istniejących pokoi przy migracji.
 
 ## Kroki
@@ -85,12 +85,24 @@ Każdy krok to osobny PR po sygnale właściciela.
      odnośników zadań, nie dołączają, nie przejmują prowadzenia linkiem prowadzącego; osoba, która straciła rolę, nie
      czyta pokoju, jego kanału ani nie głosuje).
    Migracja jest zgodna wstecz: bez organizacji w wywołaniu pokoje działają jak dotąd.
-3. **Serwer i strona**:
-   - logowanie przez suitę wpuszcza członka dowolnej organizacji z rolą `sprintdeck:member` (lista z claimu
-     `organization`), poświadczenie organizacji po logowaniu (decyzja 4), wybór organizacji (decyzja 5);
-   - `SPRINTDECK_ANONYMOUS_ROOMS` (decyzja 3);
-   - `/api/suite/apps` dla wybranej organizacji;
-   - testy jednostkowe i e2e: dwie organizacje w lokalnym realmie, osoba z A nie wchodzi linkiem do pokoju B.
+3. **Serwer i strona** — zrobione 2026-12-22:
+   - logowanie przez suitę wpuszcza członka dowolnej organizacji z rolą `sprintdeck:member` (`checkClaims()` w
+     `src/lib/suite/oidc.ts`); `SUITE_ORGANIZATION` jest już tylko organizacją wybieraną na start;
+   - zaraz po logowaniu serwer podpisuje organizacje osoby z jej rolami (`src/lib/suite/org-credential.ts`, ważne 2
+     minuty) i przekazuje je bazie jej sesją (`set_suite_organizations`); bez `SPRINTDECK_ORG_SECRET` logowanie przez
+     suitę odpowiada błędem, a odmowa bazy kończy logowanie powodem „failed”;
+   - wybór organizacji obok nazwy osoby, gdy ma ich kilka (`src/features/suite/use-organization.ts`, lista z
+     `get_my_organizations`); zapamiętany w `localStorage` przeglądarki, nie w ciasteczku (decyzja 5): serwer go nie
+     potrzebuje, bo pokój i tak sprawdza baza;
+   - formularz pokoju zakłada go w wybranej organizacji (`p_organization`); `SPRINTDECK_ANONYMOUS_ROOMS=0`, czytane przy
+     żądaniu, chowa formularz przed osobą bez organizacji i proponuje logowanie przez suitę (decyzja 3);
+   - `/api/suite/apps?organization=<alias>` dla wybranej organizacji, osobna pamięć podręczna dla każdej;
+   - komunikat „room not found” mówi też o pokoju organizacji, do której osoba nie jest zalogowana;
+   - testy: jednostkowe (claim, poświadczenie, wybór, siatka per organizacja), e2e `e2e/organizations.spec.ts` (wybór,
+     pokój w wybranej organizacji, siatka; odpowiedzi bazy podstawione) i `npm run db:check-identity` w CI, które
+     podpisuje poświadczenie kodem serwera i sprawdza, że baza je przyjmuje, a cudze odrzuca. Odstępstwo od planu: e2e
+     z dwiema organizacjami w lokalnym realmie nie powstało, bo osoby w realmie suity nie mają haseł (DI3); izolację
+     między organizacjami sprawdzają `supabase/tests/organizations.test.sql` i to sprawdzenie.
 4. **Pokój z agendy i wyniki**: podpisany link z DI Decision niesie organizację agendy; pokój powstaje w niej i tylko
    gdy prowadzący ma tam rolę; wyniki wracają tylko z pokoju tej organizacji. Do czasu wielodostępności w DI Decision
    (pdi, etap 1 punkt 5 planu pilotu) organizacją agendy jest `PDI_SUITE_ORGANIZATION`. Zmiana formatu linku idzie

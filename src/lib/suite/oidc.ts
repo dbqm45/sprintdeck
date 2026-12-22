@@ -6,22 +6,26 @@
  * applications that need it (DI3), so that flow fails with `invalid_scope`. Instead this app runs the code flow itself
  * (PKCE, scope `openid organization:*`), then hands the ID token to Supabase Auth (`grant_type=id_token`, provider `keycloak`,
  * `email_optional`), which checks the signature, issuer, audience and nonce and opens a non-anonymous session.
- * Only a member of the organization with the role `member` of the `sprintdeck` client gets that session; the check runs
- * before Supabase sees the token, so nobody else gets an account there.
+ * Only a person with the role `member` of the `sprintdeck` client in at least one organization gets that session; the
+ * check runs before Supabase sees the token, so nobody else gets an account there. Right after it the server signs the
+ * person's organizations for the database (org-credential.ts, docs/plan-wielodostepnosc.md, decision 4).
  *
  * The realm gives roles per organization (dbqm45/di-identity docs/plan-role-per-organizacja.md, step 6): the
- * `organization` claim is an object keyed by alias, each with its own `resource_access`, and only the configured
- * organization's roles count. The top-level `resource_access` is never read. A list of aliases still proves membership
- * but carries no roles.
+ * `organization` claim is an object keyed by alias, each with its own `resource_access`. The top-level
+ * `resource_access` is never read. A list of aliases proves membership but carries no roles.
  */
 
 import { createHash, randomBytes } from "node:crypto";
+import { clientOrganizations, memberAliases, ORGANIZATION, type Organizations } from "./org-credential";
 
 export interface SuiteConfig {
   issuer: string;
   clientId: string;
   clientSecret: string;
+  /** SUITE_ORGANIZATION: the organization chosen first and the one older rooms went to; "" when not set. */
   organization: string;
+  /** SPRINTDECK_ORG_SECRET: signs the organization credential (the same value as the Vault secret). */
+  orgSecret: string;
   supabaseUrl: string;
   supabaseKey: string;
 }
@@ -53,10 +57,22 @@ export function suiteConfig(env: Record<string, string | undefined>): SuiteConfi
     issuer: issuer!,
     clientId: env.SUITE_CLIENT_ID?.trim() || "sprintdeck",
     clientSecret: need("SUITE_CLIENT_SECRET", clientSecret),
-    organization: need("SUITE_ORGANIZATION", env.SUITE_ORGANIZATION),
+    organization: defaultOrganization(env.SUITE_ORGANIZATION),
+    orgSecret: orgSecret(need("SPRINTDECK_ORG_SECRET", env.SPRINTDECK_ORG_SECRET)),
     supabaseUrl: need("NEXT_PUBLIC_SUPABASE_URL", env.NEXT_PUBLIC_SUPABASE_URL).replace(/\/+$/, ""),
     supabaseKey: need("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY),
   };
+}
+
+function defaultOrganization(value: string | undefined): string {
+  const alias = value?.trim() ?? "";
+  if (alias && !ORGANIZATION.test(alias)) throw new Error("SUITE_ORGANIZATION must be an organization alias");
+  return alias;
+}
+
+function orgSecret(value: string): string {
+  if (value.length < 32) throw new Error("SPRINTDECK_ORG_SECRET must have at least 32 characters");
+  return value;
 }
 
 const random = () => randomBytes(32).toString("base64url");
@@ -92,41 +108,29 @@ export function decodeClaims(idToken: string): Record<string, unknown> {
   return JSON.parse(Buffer.from(part, "base64url").toString("utf8")) as Record<string, unknown>;
 }
 
-export type ClaimsCheck = { ok: true; name: string } | { ok: false; reason: "not-member" | "no-role" };
-
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+export type ClaimsCheck =
+  | { ok: true; name: string; sub: string; organizations: Organizations; members: string[] }
+  | { ok: false; reason: "not-member" | "no-role" };
 
 /** The organization aliases in the claim: an object keyed by alias (roles per organization) or a list of aliases (membership only). */
 export function organizationAliases(claim: unknown): string[] {
   if (Array.isArray(claim)) return claim.filter((v): v is string => typeof v === "string");
-  if (isObject(claim)) return Object.keys(claim);
+  if (typeof claim === "object" && claim !== null) return Object.keys(claim);
   return [];
 }
 
-/** The client's roles in `resource_access`, or [] when the shape is not the expected one. */
-function clientRoles(access: unknown, clientId: string): string[] {
-  if (!isObject(access)) return [];
-  const client = access[clientId];
-  if (!isObject(client) || !Array.isArray(client.roles)) return [];
-  return client.roles.filter((v): v is string => typeof v === "string");
-}
-
 /**
- * The person's roles of this client in the configured organization: only `organization[<org>].resource_access`. Never
- * the top-level `resource_access` and never a role of another organization; a list-shaped claim gives no roles.
+ * Lets in a person with the role `member` of this client in at least one organization: `not-member` when the claim
+ * names no organization, `no-role` when none gives that role. Returns every organization with a role of this client
+ * (for the credential) and those with `member` (where the person may enter rooms).
  */
-export function suiteRoles(claims: Record<string, unknown>, cfg: Pick<SuiteConfig, "clientId" | "organization">): string[] {
-  const org = claims.organization;
-  if (!isObject(org) || !Object.hasOwn(org, cfg.organization)) return [];
-  const own = org[cfg.organization];
-  return isObject(own) ? clientRoles(own.resource_access, cfg.clientId) : [];
-}
-
-export function checkClaims(claims: Record<string, unknown>, cfg: SuiteConfig): ClaimsCheck {
-  if (!organizationAliases(claims.organization).includes(cfg.organization)) return { ok: false, reason: "not-member" };
-  if (!suiteRoles(claims, cfg).includes("member")) return { ok: false, reason: "no-role" };
+export function checkClaims(claims: Record<string, unknown>, cfg: Pick<SuiteConfig, "clientId">): ClaimsCheck {
+  if (organizationAliases(claims.organization).length === 0) return { ok: false, reason: "not-member" };
+  const organizations = clientOrganizations(claims.organization, cfg.clientId);
+  const members = memberAliases(organizations);
+  if (members.length === 0 || typeof claims.sub !== "string" || !claims.sub) return { ok: false, reason: "no-role" };
   const name = [claims.name, claims.preferred_username].find((v): v is string => typeof v === "string" && v.trim() !== "");
-  return { ok: true, name: (name ?? "Suite user").trim().slice(0, 32) };
+  return { ok: true, name: (name ?? "Suite user").trim().slice(0, 32), sub: claims.sub, organizations, members };
 }
 
 /** Code → ID token at the suite's token endpoint (client secret, PKCE verifier). */
@@ -169,4 +173,20 @@ export async function supabaseSession(cfg: SuiteConfig, idToken: string, nonce: 
     throw new Error(`Supabase Auth refused the suite ID token (HTTP ${res.status}${body.error_code ? `, ${body.error_code}` : ""})`);
   }
   return { access_token: body.access_token, refresh_token: body.refresh_token };
+}
+
+/** Hands the signed credential to the database with the person's own session; returns the aliases it stored. */
+export async function setSuiteOrganizations(cfg: SuiteConfig, accessToken: string, credential: string, http: typeof fetch = fetch): Promise<string[]> {
+  const res = await http(`${cfg.supabaseUrl}/rest/v1/rpc/set_suite_organizations`, {
+    method: "POST",
+    headers: { apikey: cfg.supabaseKey, authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
+    body: JSON.stringify({ p_credential: credential }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  const body = (await res.json().catch(() => null)) as unknown;
+  if (!res.ok || !Array.isArray(body)) {
+    const code = typeof body === "object" && body !== null && typeof (body as { message?: unknown }).message === "string" ? (body as { message: string }).message : "";
+    throw new Error(`the database refused the organization credential (HTTP ${res.status}${/^[a-z_]{1,40}$/.test(code) ? `, ${code}` : ""})`);
+  }
+  return body.flatMap((o) => (typeof o === "object" && o !== null && typeof (o as { organization?: unknown }).organization === "string" ? [(o as { organization: string }).organization] : []));
 }

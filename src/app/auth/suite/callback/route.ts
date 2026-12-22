@@ -1,5 +1,6 @@
 import { connection, type NextRequest } from "next/server";
-import { checkClaims, decodeClaims, exchangeCode, safeNext, suiteConfig, supabaseSession } from "@/lib/suite/oidc";
+import { checkClaims, decodeClaims, exchangeCode, safeNext, setSuiteOrganizations, suiteConfig, supabaseSession } from "@/lib/suite/oidc";
+import { signOrgCredential } from "@/lib/suite/org-credential";
 import { LOGIN_COOKIE, callbackUrl, publicOrigin, readLogin } from "@/lib/suite/routes";
 
 const CLEAR = `${LOGIN_COOKIE}=; Path=/auth/suite; Max-Age=0; HttpOnly; SameSite=Lax`;
@@ -10,8 +11,10 @@ function redirect(location: string): Response {
 
 /**
  * The suite answers here: the code becomes an ID token (client secret, PKCE), Supabase Auth turns it into a session,
- * and only a member of the organization with the role `member` gets that session. The tokens go to the browser in the
- * fragment of `/auth/suite/done`, so no server log sees them; nothing here logs a token.
+ * and only a person with the role `member` in some organization gets that session. Then the person's organizations go
+ * to the database in a credential this server signs (docs/plan-wielodostepnosc.md, decision 4), with their own session.
+ * The tokens go to the browser in the fragment of `/auth/suite/done`, so no server log sees them; nothing here logs a
+ * token.
  */
 export async function GET(request: NextRequest) {
   // Every response is per request (state, PKCE, cookie): never prerendered, even when the sign-in is off at build.
@@ -30,6 +33,7 @@ export async function GET(request: NextRequest) {
     const check = checkClaims(decodeClaims(idToken), cfg);
     if (!check.ok) return redirect(`${origin}/auth/suite/done#error=${check.reason}`);
     const session = await supabaseSession(cfg, idToken, login.nonce);
+    await setSuiteOrganizations(cfg, session.access_token, signOrgCredential(check.sub, check.organizations, cfg.orgSecret));
     const fragment = new URLSearchParams({ access_token: session.access_token, refresh_token: session.refresh_token, name: check.name, next: safeNext(login.next) });
     return redirect(`${origin}/auth/suite/done#${fragment}`);
   } catch (error) {

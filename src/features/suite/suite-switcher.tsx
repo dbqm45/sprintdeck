@@ -8,6 +8,7 @@ import { appInitials, groupApps, isSuiteAppsList, safeAppUrl, type GroupedApp, t
 import { getBrowserClient, type SprintdeckClient } from "@/lib/supabase/client";
 import { en } from "@/messages/en";
 import { MARKS } from "./marks";
+import { useOrganization } from "./use-organization";
 
 const t = en.suite.switcher;
 
@@ -80,8 +81,9 @@ export function SuiteSwitcherMenu({ list, menuRef }: { list: SuiteAppsList; menu
   );
 }
 
-async function listFor(accessToken: string): Promise<SuiteAppsList | null> {
-  const res = await fetch("/api/suite/apps", { headers: { authorization: `Bearer ${accessToken}` }, cache: "no-store" });
+async function listFor(accessToken: string, organization: string | null): Promise<SuiteAppsList | null> {
+  const query = organization ? `?${new URLSearchParams({ organization })}` : "";
+  const res = await fetch(`/api/suite/apps${query}`, { headers: { authorization: `Bearer ${accessToken}` }, cache: "no-store" });
   if (!res.ok) return null;
   const value: unknown = await res.json();
   return isSuiteAppsList(value) ? value : null;
@@ -89,13 +91,15 @@ async function listFor(accessToken: string): Promise<SuiteAppsList | null> {
 
 /**
  * The suite's app switcher in the top bar: only for a person signed in through the suite, from GET /api/suite/apps with
- * their Supabase token. Closes on Escape and on a click outside. Anything else, or a failure, shows nothing.
+ * their Supabase token, for the organization chosen on the page. Closes on Escape and on a click outside. Anything else, or a failure, shows nothing.
  */
 export function SuiteSwitcher() {
   const [list, setList] = useState<SuiteAppsList | null>(null);
   const menu = useRef<HTMLDetailsElement>(null);
+  const { chosen, ready } = useOrganization();
 
   useEffect(() => {
+    if (!ready) return;
     let client: SprintdeckClient;
     try {
       client = getBrowserClient();
@@ -110,10 +114,10 @@ export function SuiteSwitcher() {
         if (live) setList(null);
         return;
       }
-      // One request per person: a token refresh changes the token, not the list.
+      // One request per person and organization: a token refresh changes the token, not the list.
       if (asked === session.user.id) return;
       asked = session.user.id;
-      listFor(session.access_token)
+      listFor(session.access_token, chosen)
         .then((value) => live && setList(value))
         .catch(() => live && setList(null));
     };
@@ -123,7 +127,7 @@ export function SuiteSwitcher() {
       live = false;
       data.subscription.unsubscribe();
     };
-  }, []);
+  }, [chosen, ready]);
 
   // Read from the element, not from state: the browser opens it at once, before any toggle event reaches React.
   useEffect(() => {
