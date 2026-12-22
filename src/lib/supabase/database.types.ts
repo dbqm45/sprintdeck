@@ -97,14 +97,14 @@ isOneToOne: false
                   ]
                 },"rooms": {
                   Row: {
-                    "created_at": string,"current_item_id": string | null,"deck": string,"host_secret_hash": string,"id": string,"last_activity_at": string,"owner_id": string,"slug": string,"status": string,"title": string,"version": number
+                    "created_at": string,"current_item_id": string | null,"deck": string,"host_secret_hash": string,"id": string,"last_activity_at": string,"organization": string | null,"owner_id": string,"slug": string,"status": string,"title": string,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"current_item_id"?: string | null,"deck"?: string,"host_secret_hash": string,"id"?: string,"last_activity_at"?: string,"owner_id": string,"slug": string,"status"?: string,"title": string,"version"?: number
+                    "created_at"?: string,"current_item_id"?: string | null,"deck"?: string,"host_secret_hash": string,"id"?: string,"last_activity_at"?: string,"organization"?: string | null,"owner_id": string,"slug": string,"status"?: string,"title": string,"version"?: number
                   }
                   Update: {
-                    "created_at"?: string,"current_item_id"?: string | null,"deck"?: string,"host_secret_hash"?: string,"id"?: string,"last_activity_at"?: string,"owner_id"?: string,"slug"?: string,"status"?: string,"title"?: string,"version"?: number
+                    "created_at"?: string,"current_item_id"?: string | null,"deck"?: string,"host_secret_hash"?: string,"id"?: string,"last_activity_at"?: string,"organization"?: string | null,"owner_id"?: string,"slug"?: string,"status"?: string,"title"?: string,"version"?: number
                   }
                   Relationships: [
                     {
@@ -189,13 +189,16 @@ isOneToOne: false
 { Args: { "p_room_id": string }; Returns: undefined
                            },
 "create_room":
-{ Args: { "p_deck"?: string,"p_display_name": string,"p_title": string }; Returns: Json
+{ Args: { "p_deck"?: string,"p_display_name": string,"p_organization"?: string,"p_title": string }; Returns: Json
                            },
 "finalize_item":
 { Args: { "p_estimate": string,"p_item_id": string,"p_note"?: string }; Returns: undefined
                            },
 "get_item_refs":
 { Args: { "p_slug": string }; Returns: Json
+                           },
+"get_my_organizations":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "get_room_preview":
 { Args: { "p_slug": string }; Returns: Json
@@ -220,6 +223,9 @@ isOneToOne: false
                            },
 "set_participant_role":
 { Args: { "p_participant_id": string,"p_role": string }; Returns: undefined
+                           },
+"set_suite_organizations":
+{ Args: { "p_credential": string }; Returns: Json
                            },
 "skip_item":
 { Args: { "p_item_id": string }; Returns: undefined
