@@ -23,15 +23,25 @@ export async function POST(request: Request) {
   if (!slug) return Response.json({ error: "room_not_found" }, { status: 400 });
 
   const client = createClient<Database>(url, key, { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
-  const [room, refs] = await Promise.all([client.rpc("get_room_state", { p_slug: slug }), client.rpc("get_item_refs", { p_slug: slug })]);
-  if (room.error || refs.error) return Response.json({ error: "room_not_found" }, { status: 404 });
+  const [room, refs, preview] = await Promise.all([
+    client.rpc("get_room_state", { p_slug: slug }),
+    client.rpc("get_item_refs", { p_slug: slug }),
+    client.rpc("get_room_preview", { p_slug: slug }),
+  ]);
+  if (room.error || refs.error || preview.error || !preview.data) return Response.json({ error: "room_not_found" }, { status: 404 });
   const state = room.data as unknown as RoomState;
   if (state.me.role !== "host") return Response.json({ error: "not_host" }, { status: 403 });
   const linked = refs.data as unknown as ItemRef[];
   if (linked.length === 0) return Response.json({ error: "no_linked_items" }, { status: 409 });
 
   const origin = process.env.SPRINTDECK_PUBLIC_URL?.trim().replace(/\/+$/, "") || new URL(request.url).origin;
-  const results = buildResults(state, linked, { roomUrl: `${origin}/r/${slug}`, now: Math.floor(Date.now() / 1000) });
+  // The room's organization from the database, never from the browser: DI Decision checks it is its own.
+  const organization = (preview.data as { organization?: unknown }).organization;
+  const results = buildResults(state, linked, {
+    roomUrl: `${origin}/r/${slug}`,
+    now: Math.floor(Date.now() / 1000),
+    organization: typeof organization === "string" ? organization : null,
+  });
   const { d, s } = signResults(secret, results);
   return Response.json({ url: `${pdi}/discuss/results?${new URLSearchParams({ d, s })}` }, { headers: { "cache-control": "no-store" } });
 }

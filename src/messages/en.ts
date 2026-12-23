@@ -353,6 +353,8 @@ export const en = {
     lead: "The agenda “Discuss with team” becomes a room: one item per topic, the Risk deck, you as the host.",
     signInFirst: "Sign in with the suite first: the room is opened in your name.",
     creating: "Opening the room…",
+    notInOrganization: (organization: string) =>
+      `This agenda belongs to the organization ${organization}, and you are not a member of it in Sprintdeck. Ask its administrator for the role member, then open the room again from DI Decision.`,
     refused: {
       off: "This Sprintdeck is not connected to DI Decision.",
       signature: "This link was not made by DI Decision, or it was changed.",

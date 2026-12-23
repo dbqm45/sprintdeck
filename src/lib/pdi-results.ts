@@ -3,6 +3,8 @@
  * Only items that came from pdi (`external_ref`) go back: the final card, the last revealed round's votes counted by
  * card (no names), the Consensus Engine's state, the number of rounds and up to three short notes. The server builds
  * them from the room state it reads itself and signs them with the shared secret; the browser only carries the link.
+ * `v: 2` (docs/plan-wielodostepnosc.md, step 4) names the room's organization, so DI Decision takes results only from
+ * a room of its own organization.
  */
 
 import { createHmac } from "node:crypto";
@@ -32,15 +34,17 @@ export interface ItemResult {
 }
 
 export interface Results {
-  v: 1;
+  v: 2;
   exp: number;
+  /** The room's organization; null for a room without one, which DI Decision with an organization refuses. */
+  org: string | null;
   room: { title: string; url: string; deck: string };
   items: ItemResult[];
 }
 
 const short = (text: string) => (text.length <= NOTE_LENGTH ? text : `${text.slice(0, NOTE_LENGTH - 1)}…`);
 
-export function buildResults(state: RoomState, refs: ItemRef[], opts: { roomUrl: string; now: number }): Results {
+export function buildResults(state: RoomState, refs: ItemRef[], opts: { roomUrl: string; now: number; organization: string | null }): Results {
   const deck = deckOf(state);
   const byItem = new Map(refs.map((r) => [r.item_id, r.external_ref]));
   const items: ItemResult[] = [];
@@ -65,7 +69,7 @@ export function buildResults(state: RoomState, refs: ItemRef[], opts: { roomUrl:
       notes: item.notes.slice(-MAX_NOTES).map((n) => short(n.content)),
     });
   }
-  return { v: 1, exp: opts.now + VALID_SECONDS, room: { title: state.room.title, url: opts.roomUrl, deck: deck.name }, items };
+  return { v: 2, exp: opts.now + VALID_SECONDS, org: opts.organization, room: { title: state.room.title, url: opts.roomUrl, deck: deck.name }, items };
 }
 
 export function signResults(secret: string, results: Results): { d: string; s: string } {

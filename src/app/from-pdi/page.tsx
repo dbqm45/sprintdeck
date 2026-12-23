@@ -7,7 +7,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { getBrowserClient } from "@/lib/supabase/client";
 import type { CreatedRoom } from "@/lib/supabase/rooms";
 import type { AgendaCheck } from "@/lib/pdi-agenda";
-import { errorMessage } from "@/features/room/errors";
+import { errorCode, errorMessage } from "@/features/room/errors";
 import { stashHostSecret } from "@/features/room/room-view";
 import { rememberedName } from "@/features/room/use-room";
 import { en } from "@/messages/en";
@@ -18,7 +18,9 @@ const OPENED = (s: string) => `sd_pdi_room_${s.slice(0, 16)}`;
 
 /**
  * A room from the pdi agenda (dbqm45/pdi docs/plan-pokoj-sprintdeck.md). The agenda is in the fragment; it survives
- * the suite sign-in in sessionStorage. The same link opened twice in this browser goes back to the same room.
+ * the suite sign-in in sessionStorage. The same link opened twice in this browser goes back to the same room. The room
+ * belongs to the agenda's organization (docs/plan-wielodostepnosc.md, step 4); the database refuses a host who is not
+ * a member there.
  */
 export default function FromPdi() {
   const router = useRouter();
@@ -68,8 +70,13 @@ export default function FromPdi() {
       const check = (await res.json().catch(() => ({ ok: false, reason: "malformed" }))) as AgendaCheck;
       if (!check.ok) return fail(t.refused[check.reason] ?? t.refused.malformed);
       const name = String(data.user.user_metadata?.name ?? rememberedName() ?? "Host").slice(0, 32) || "Host";
-      const { data: created, error } = await client.rpc("create_room", { p_title: check.title, p_display_name: name, p_deck: "risk" });
-      if (error) return fail(errorMessage(error));
+      const { data: created, error } = await client.rpc("create_room", {
+        p_title: check.title,
+        p_display_name: name,
+        p_deck: "risk",
+        p_organization: check.organization ?? undefined,
+      });
+      if (error) return fail(check.organization && errorCode(error) === "not_in_organization" ? t.notInOrganization(check.organization) : errorMessage(error));
       const room = created as unknown as CreatedRoom;
       for (const item of check.items) {
         const added = await client.rpc("add_item", { p_room_id: room.room_id, p_title: item.title, p_description: item.description ?? undefined });
