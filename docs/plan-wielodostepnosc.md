@@ -114,6 +114,16 @@ Każdy krok to osobny PR po sygnale właściciela.
    pokoju z `get_room_preview` (bez nowej migracji); pdi przyjmuje tylko wyniki swojej organizacji (dbqm45/pdi, ten sam
    krok).
 5. **Scenariusze qa**: pokój organizacji i odmowa dla innej, w `qa/scenarios/`, z wynikami w DI Quality.
+   **Zrobione 2026-12-23:** `qa/scenarios/organizations.feature`, 5 scenariuszy przez funkcje bazy na lokalnym stosie:
+   - członek zakłada pokój swojej organizacji i go widzi;
+   - członek innej organizacji nie widzi pokoju i nie dołącza (`room_not_found`);
+   - osoba bez roli `member` nie dołącza;
+   - założenie pokoju w cudzej organizacji kończy się `not_in_organization`.
+
+   Osoby z prawdziwą tożsamością `keycloak` i pokój Acme przygotowuje przed scenariuszami
+   `npm run qa:organizations`.
+   Strony w przeglądarce nie są tu sprawdzane, bo logowanie przez suitę wymaga realmu; stronę sprawdza e2e
+   (`e2e/organizations.spec.ts`). Wyniki idą do DI Quality razem z resztą scenariuszy joba `qa`.
 6. **Wdrożenie**: migracja z kroku 2 trafia do projektu Supabase (`npx supabase db push --remote`) **[właściciel]**
    wcześniej, bo jest zgodna wstecz, i musi tam być przed serwerem z kroku 3; sekret `SPRINTDECK_ORG_SECRET` w Vault
    projektu i w `env/sprintdeck.env` na serwerze **[właściciel]**; `select private.assign_suite_rooms('<alias>')` i

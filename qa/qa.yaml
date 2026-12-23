@@ -20,3 +20,11 @@ project:
     - name: local
       base_url: http://localhost:3100
       timeout_seconds: 15
+      # The local Supabase stack (`npx supabase status`): organizations.feature calls its database functions directly,
+      # with the people `npm run qa:organizations` signs in (QA_* environment variables, never in this file).
+      services:
+        supabase: http://127.0.0.1:54321
+
+adapters:
+  httpx:
+    service: supabase

@@ -17,7 +17,8 @@
     "db:types": "supabase gen types typescript --local > src/lib/supabase/database.types.ts",
     "e2e": "playwright test",
     "db:env": "node scripts/db-env.mjs",
-    "db:check-identity": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-suite-identity.mjs"
+    "db:check-identity": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-suite-identity.mjs",
+    "qa:organizations": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/qa-organizations.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",

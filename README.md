@@ -43,6 +43,19 @@ Supabase i przechodzi scenariusze akcją `qa-test` z qa-platform. Gdy repozytori
 do DI Quality z raportem; bez nich job tylko testuje. Lokalnie, przy działającej aplikacji na porcie 3100:
 `qa test -s scenarios/room.feature` w katalogu `qa/` (qa z qa-platform, `uv run qa` w jego repozytorium).
 
+`qa/scenarios/organizations.feature` sprawdza pokoje organizacji na prawdziwej lokalnej bazie, przez jej funkcje (jak
+strony):
+- członek Acme zakłada pokój Acme i go widzi;
+- członek innej organizacji pokoju nie widzi i do niego nie dołączy;
+- osoba z Acme bez roli `member` też nie dołączy;
+- nikt nie założy pokoju w organizacji, do której nie należy.
+
+Osoby i pokój Acme przygotowuje `npm run qa:organizations` (`scripts/qa-organizations.mjs`): loguje trzy osoby przez
+jednorazowego wystawcę tokenów (`scripts/lib/suite-test-issuer.mjs`, ten sam co w `npm run db:check-identity`) i daje
+im organizacje poświadczeniem z lokalnym sekretem. Wymaga stosu uruchomionego z `SUPABASE_AUTH_EXTERNAL_KEYCLOAK_URL`
+(jak job `db`). W CI wartości trafiają do zmiennych joba, lokalnie do `qa/.env.organizations` (poza gitem):
+`set -a; . ./.env.organizations; set +a`, potem `qa test -s scenarios/organizations.feature` w `qa/`.
+
 ## Logowanie przez suitę i pokój z DI Decision
 
 Plan: dbqm45/pdi `docs/plan-pokoj-sprintdeck.md`. Bez tych ustawień wszystko działa jak dotąd, z logowaniem

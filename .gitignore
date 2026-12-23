@@ -14,6 +14,8 @@
 /coverage
 # qa's run summaries (qa/.qa/ ignores itself)
 /qa/build
+# people and a room for qa/scenarios/organizations.feature (npm run qa:organizations)
+/qa/.env.organizations
 
 # next.js
 /.next/

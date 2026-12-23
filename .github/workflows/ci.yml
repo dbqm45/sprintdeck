@@ -74,6 +74,10 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
+    env:
+      # The throwaway issuer of `npm run qa:organizations`, as in the db job (people of organizations for
+      # qa/scenarios/organizations.feature).
+      SUPABASE_AUTH_EXTERNAL_KEYCLOAK_URL: http://host.docker.internal:8180/realms/suite
     steps:
       - uses: actions/checkout@v7
         with:
@@ -85,6 +89,7 @@ jobs:
       - run: npm ci
       - run: npm run db:start
       - run: npm run db:env
+      - run: npm run qa:organizations
       - run: npm run build
       - name: Start the app on port 3100
         run: |
