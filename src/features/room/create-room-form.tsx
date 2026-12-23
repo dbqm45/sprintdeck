@@ -108,7 +108,8 @@ export function CreateRoomForm({ anonymousRooms = true, signInOffered = false }:
     <div className="flex flex-col gap-5">
       <div>
         <h2 className="m-0 text-page-title">{t.title}</h2>
-        <p className="m-0 mt-1 text-body text-muted">{t.body}</p>
+        {/* No account needed only where a room may be anonymous and none of the person's organizations is chosen. */}
+        <p className="m-0 mt-1 text-body text-muted">{chosen || !anonymousRooms ? t.bodyOrganization : t.body}</p>
       </div>
       {ready && !chosen && !anonymousRooms ? (
         <div className="flex flex-col gap-3">

@@ -112,6 +112,7 @@ export const en = {
     start: {
       title: "Start a room",
       body: "Free, no account needed. Share the link with your team.",
+      bodyOrganization: "Rooms belong to your organization. Share the link with its members.",
       roomTitle: "Room title",
       roomTitlePlaceholder: "Sprint 42 refinement",
       yourName: "Your name",
