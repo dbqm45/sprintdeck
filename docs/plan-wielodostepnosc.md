@@ -130,6 +130,13 @@ Każdy krok to osobny PR po sygnale właściciela.
    `update private.config set anonymous_rooms = false` w SQL Editor **[właściciel]**; obraz przez CI, `SPRINTDECK_TAG` i
    `SPRINTDECK_ANONYMOUS_ROOMS=0` w di-deploy osobnym PR-em, Deploy z akceptacją w środowisku `prod`, wpis w
    `suite.yaml`; w DI Identity Sprintdeck włączony dla organizacji firm z pilota.
+   **Stan 2026-12-23:**
+   - migracja i sekret są na serwerze od kroku 3 (dbqm45/di-deploy#88);
+   - link agendy `v: 1` jest odrzucany, bo DI Decision na serwerze wysyła `v: 2` od kroku 4;
+   - `SPRINTDECK_ANONYMOUS_ROOMS: "0"` stoi w `compose.yaml` di-deploy, nie w `env/sprintdeck.env`, więc serwer nie
+     wymaga ręcznej zmiany;
+   - dwa polecenia SQL właściciel uruchamia przed Deploy;
+   - Sprintdeck dla organizacji firm z pilota włącza się w DI Identity, gdy takie organizacje powstaną.
 7. **Dokumentacja**: README (sekcja o organizacjach), rozdział Sprintdecka w instrukcji użytkownika.
 
 ## Czego nie robi

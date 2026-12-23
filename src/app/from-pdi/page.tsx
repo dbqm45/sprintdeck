@@ -74,9 +74,9 @@ export default function FromPdi() {
         p_title: check.title,
         p_display_name: name,
         p_deck: "risk",
-        p_organization: check.organization ?? undefined,
+        p_organization: check.organization,
       });
-      if (error) return fail(check.organization && errorCode(error) === "not_in_organization" ? t.notInOrganization(check.organization) : errorMessage(error));
+      if (error) return fail(errorCode(error) === "not_in_organization" ? t.notInOrganization(check.organization) : errorMessage(error));
       const room = created as unknown as CreatedRoom;
       for (const item of check.items) {
         const added = await client.rpc("add_item", { p_room_id: room.room_id, p_title: item.title, p_description: item.description ?? undefined });

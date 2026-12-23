@@ -98,8 +98,8 @@ anonimowym.
   pokoju. Każde zadanie pamięta, z której sprawy w pdi pochodzi (`items.external_ref`, funkcje `set_item_ref` i
   `get_item_refs`). Decyzję zapisuje się dalej w DI Decision. Pokój należy do organizacji agendy: link w wersji
   `v: 2` niesie ją jako `org`, a baza zakłada pokój tylko prowadzącemu z rolą `member` w tej organizacji (inaczej strona
-  mówi, której organizacji brakuje). Link `v: 1` (DI Decision sprzed kroku 4 planu wielodostępności) idzie do
-  organizacji `SUITE_ORGANIZATION` serwera, do czasu kroku 6.
+  mówi, której organizacji brakuje). Link `v: 1` (DI Decision sprzed kroku 4 planu wielodostępności, bez `org`)
+  jest odrzucany od kroku 6.
 - **Wyniki z powrotem do DI Decision** (plan: dbqm45/pdi `docs/plan-wyniki-sprintdecka.md`): w podsumowaniu pokoju
   prowadzący ma „Send results to DI Decision”, gdy ustawiono `NEXT_PUBLIC_PDI_URL`. Serwer (`/api/pdi-results`,
   `src/lib/pdi-results.ts`) sam czyta stan pokoju tokenem prowadzącego i dla zadań z pdi zbiera:
