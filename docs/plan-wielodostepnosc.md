@@ -138,6 +138,9 @@ Każdy krok to osobny PR po sygnale właściciela.
    - dwa polecenia SQL właściciel uruchamia przed Deploy;
    - Sprintdeck dla organizacji firm z pilota włącza się w DI Identity, gdy takie organizacje powstaną.
 7. **Dokumentacja**: README (sekcja o organizacjach), rozdział Sprintdecka w instrukcji użytkownika.
+   **Zrobione 2026-12-23:** sekcja „Organizacje” w README; rozdział „Sprintdeck” w instrukcji użytkownika suity
+   (dbqm45/pdi `docs/instrukcja-uzytkownika.md`) i rola `member` w jej tabeli ról. Strona startowa nie obiecuje już
+   pokoju bez konta tam, gdzie pokój należy do organizacji.
 
 ## Czego nie robi
 

@@ -29,6 +29,8 @@ export interface RoomPreview {
   status: RoomStatus;
   deck: DeckId;
   participant_count: number;
+  /** The organization the room belongs to, or null for a room without one. */
+  organization?: string | null;
   /** Up to five, host first. */
   participants: { display_name: string; role: ParticipantRole }[];
   current_item: {

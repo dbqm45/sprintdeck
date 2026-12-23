@@ -127,6 +127,31 @@ jednorazowego wystawcę OIDC). Ten sam skrypt podpisuje poświadczenie organizac
 przyjmuje, a cudze odrzuca. CI robi to w jobie `db`. Wynik i to, co z niego wynika dla organizacji:
 `docs/plan-wielodostepnosc.md`, kroki 1 i 3.
 
+## Organizacje
+
+Sprintdeck dzieli pokoje między organizacje suity, tak jak pozostałe aplikacje: firma widzi tylko swoje pokoje
+(`docs/plan-wielodostepnosc.md`). Logowanie i mechanika podpisu: sekcja wyżej.
+
+- **Kto wchodzi do pokoju organizacji.** Tylko członek tej organizacji z rolą `sprintdeck:member` w niej, zalogowany
+  przez suitę. Dla innych pokój nie istnieje: link pokazuje „This room doesn't exist, or it belongs to an organization
+  you're not signed in to.”, a podgląd pokoju zwraca pustą odpowiedź. Rolę nadaje administrator organizacji w DI
+  Identity (konsola administratora, strona **People** albo zaproszenie). Odebranie roli działa przy następnym
+  logowaniu, a najpóźniej po 12 godzinach, bo tyle baza trzyma organizacje osoby.
+- **Gdzie powstaje pokój.** W organizacji wybranej obok nazwy osoby (osoba w kilku organizacjach wybiera jedną) albo,
+  dla pokoju z agendy DI Decision, w organizacji tej agendy. Pokój zostaje w swojej organizacji na zawsze.
+- **Pokoje bez organizacji.** Lokalnie i w testach działają jak dawniej: bez konta, z linkiem. Na serwerze suity są
+  wyłączone od kroku 6 planu: `SPRINTDECK_ANONYMOUS_ROOMS=0` chowa formularz i proponuje logowanie przez suitę, a
+  `private.config.anonymous_rooms = false` sprawia, że baza ich nie zakłada. Dawne pokoje bez organizacji działają
+  dalej dla tych, którzy mają link; `private.assign_suite_rooms('<alias>')` przypisuje organizacji te z nich, które
+  założyła osoba zalogowana przez suitę (dbqm45/di-deploy `README.md`, „Sprintdeck”).
+- **Nowa firma w pilocie.** Organizacja i jej osoby powstają w DI Identity; w Sprintdecku nic się nie ustawia. Osobom,
+  które mają z niego korzystać, administrator nadaje rolę `sprintdeck:member` w tej organizacji.
+- **Czego jeszcze nie ma.** Gości spoza organizacji (decyzja 2 planu, na później) i usuwania pokoi organizacji, która
+  odchodzi (etap 2 planu pilotu).
+- **Jak to jest sprawdzane.** Funkcje bazy i RLS: testy pgTAP (`npm run db:test`); strona: e2e
+  `e2e/organizations.spec.ts`; przez API, osobami z różnych organizacji: scenariusze qa
+  `qa/scenarios/organizations.feature`.
+
 ## Wdrożenie
 
 Sprintdeck działa na serwerze suity obok pozostałych aplikacji (`dbqm45/di-deploy`, usługa `sprintdeck` za Caddy),

@@ -112,6 +112,7 @@ export const en = {
     start: {
       title: "Start a room",
       body: "Free, no account needed. Share the link with your team.",
+      bodyOrganization: "Rooms belong to your organization. Share the link with its members.",
       roomTitle: "Room title",
       roomTitlePlaceholder: "Sprint 42 refinement",
       yourName: "Your name",
@@ -171,6 +172,7 @@ export const en = {
       submit: "Join room",
       joining: "Joining…",
       noAccount: "No account needed",
+      organizationRoom: (organization: string) => `A room of ${organization}`,
       retention: "Rooms are deleted after 90 days without activity. Data stays in the EU.",
     },
     live: "Live",
