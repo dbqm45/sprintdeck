@@ -172,6 +172,7 @@ export const en = {
       submit: "Join room",
       joining: "Joining…",
       noAccount: "No account needed",
+      organizationRoom: (organization: string) => `A room of ${organization}`,
       retention: "Rooms are deleted after 90 days without activity. Data stays in the EU.",
     },
     live: "Live",

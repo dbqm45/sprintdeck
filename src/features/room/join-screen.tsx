@@ -44,7 +44,7 @@ export function JoinScreen({
         <Link href="/">
           <Wordmark />
         </Link>
-        <span className="text-label font-normal text-muted">{t.noAccount}</span>
+        <span className="text-label font-normal text-muted">{preview.organization ? t.organizationRoom(preview.organization) : t.noAccount}</span>
       </nav>
       <div className="grid flex-1 place-items-center py-6">
         <Panel className="w-full max-w-[440px]">
