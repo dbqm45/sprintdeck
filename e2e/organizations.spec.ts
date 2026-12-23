@@ -88,3 +88,23 @@ test("a person in one organization creates its rooms without a choice to make", 
   await createRoom(page);
   expect(created.at(-1)).toMatchObject({ p_organization: "acme" });
 });
+
+// Step 4: a room from DI Decision's agenda goes to the agenda's organization, and a host who is not a member there is
+// told so by name. The link check (/api/pdi-agenda) and the database are stubbed.
+test("a room from DI Decision's agenda is created in the agenda's organization", async ({ page }) => {
+  const { created } = await inOrganizations(page, [{ organization: "acme", roles: ["member"] }]);
+  await page.route("**/auth/v1/user", (route) => route.fulfill({ json: suiteSession().user }));
+  await page.route("**/api/pdi-agenda", (route) =>
+    route.fulfill({ json: { ok: true, title: "Discuss with team", organization: "globex", items: [{ title: "Gate B2", description: null, ref: "evt-1" }] } }),
+  );
+  await page.unroute("**/rest/v1/rpc/create_room");
+  await page.route("**/rest/v1/rpc/create_room", async (route) => {
+    created.push(route.request().postDataJSON() as Record<string, unknown>);
+    await route.fulfill({ status: 403, json: { code: "42501", message: "not_in_organization" } });
+  });
+
+  await page.goto(`/from-pdi#d=e2e&s=${"0".repeat(64)}`);
+  await expect(page.getByText("This agenda belongs to the organization globex, and you are not a member of it")).toBeVisible();
+  expect(created).toHaveLength(1);
+  expect(created[0]).toMatchObject({ p_title: "Discuss with team", p_deck: "risk", p_organization: "globex" });
+});

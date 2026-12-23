@@ -31,8 +31,9 @@ const state = {
 describe("results of a room opened from the pdi agenda", () => {
   it("gives one entry per item with a pdi ref: final card, last revealed votes by card, consensus, rounds, notes", () => {
     const refs = [{ item_id: "i1", external_ref: "evt-1" }, { item_id: "i2", external_ref: "evt-2" }];
-    const r = buildResults(state, refs, { roomUrl: "http://127.0.0.1:3000/r/NhkrbG3RxFqo", now: NOW });
-    expect(r.v).toBe(1);
+    const r = buildResults(state, refs, { roomUrl: "http://127.0.0.1:3000/r/NhkrbG3RxFqo", now: NOW, organization: "acme" });
+    expect(r.v).toBe(2);
+    expect(r.org).toBe("acme");
     expect(r.room).toEqual({ title: "Discuss with team — 2026-11-27", url: "http://127.0.0.1:3000/r/NhkrbG3RxFqo", deck: "Risk" });
     expect(r.exp - NOW).toBeGreaterThan(0);
     expect(r.items).toHaveLength(2);
@@ -44,7 +45,7 @@ describe("results of a room opened from the pdi agenda", () => {
   });
 
   it("signs exactly what it sends, so pdi can check it with the shared secret", () => {
-    const r = buildResults(state, [{ item_id: "i1", external_ref: "evt-1" }], { roomUrl: "http://x/r/a", now: NOW });
+    const r = buildResults(state, [{ item_id: "i1", external_ref: "evt-1" }], { roomUrl: "http://x/r/a", now: NOW, organization: null });
     const { d, s } = signResults(SECRET, r);
     expect(s).toBe(createHmac("sha256", SECRET).update(d).digest("hex"));
     expect(JSON.parse(Buffer.from(d, "base64url").toString("utf8"))).toEqual(r);
@@ -52,7 +53,7 @@ describe("results of a room opened from the pdi agenda", () => {
 
   it("keeps notes short so the link stays small", () => {
     const long = { ...state, items: [{ ...state.items[0], notes: Array.from({ length: 5 }, (_, i) => ({ id: `n${i}`, author_id: "p1", content: "x".repeat(900), created_at: "" })) }] } as RoomState;
-    const r = buildResults(long, [{ item_id: "i1", external_ref: "evt-1" }], { roomUrl: "http://x/r/a", now: NOW });
+    const r = buildResults(long, [{ item_id: "i1", external_ref: "evt-1" }], { roomUrl: "http://x/r/a", now: NOW, organization: null });
     expect(r.items[0].notes).toHaveLength(3);
     expect(r.items[0].notes.every((n) => n.length <= 400)).toBe(true);
   });

@@ -107,6 +107,12 @@ Każdy krok to osobny PR po sygnale właściciela.
    gdy prowadzący ma tam rolę; wyniki wracają tylko z pokoju tej organizacji. Do czasu wielodostępności w DI Decision
    (pdi, etap 1 punkt 5 planu pilotu) organizacją agendy jest `PDI_SUITE_ORGANIZATION`. Zmiana formatu linku idzie
    razem w pdi i Sprintdecku (wersja w podpisanym ładunku, stary format odrzucany po wdrożeniu obu).
+   **Zrobione 2026-12-23:** link agendy `v: 2` z polem `org` (alias, podpisany z resztą); pokój powstaje w tej
+   organizacji (`create_room` z `p_organization`), a prowadzący bez roli `member` dostaje odmowę z nazwą organizacji.
+   Link `v: 1` przyjmowany przejściowo jako organizacja `SUITE_ORGANIZATION` serwera (bez niej: bez organizacji), więc
+   oba produkty można wdrożyć w dowolnej kolejności; odrzucenie `v: 1` idzie z krokiem 6. Wyniki `v: 2` niosą `org`
+   pokoju z `get_room_preview` (bez nowej migracji); pdi przyjmuje tylko wyniki swojej organizacji (dbqm45/pdi, ten sam
+   krok).
 5. **Scenariusze qa**: pokój organizacji i odmowa dla innej, w `qa/scenarios/`, z wynikami w DI Quality.
 6. **Wdrożenie**: migracja z kroku 2 trafia do projektu Supabase (`npx supabase db push --remote`) **[właściciel]**
    wcześniej, bo jest zgodna wstecz, i musi tam być przed serwerem z kroku 3; sekret `SPRINTDECK_ORG_SECRET` w Vault
